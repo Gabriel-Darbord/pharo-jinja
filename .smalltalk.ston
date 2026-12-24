@@ -1,0 +1,15 @@
+SmalltalkCISpec {
+	#loading : [
+		SCIMetacelloLoadSpec {
+			#baseline : 'Jinja',
+			#directory : 'src',
+			#load : [ 'Tests' ],
+			#onConflict : #useIncoming,
+			#onUpgrade : #useIncoming,
+			#platforms : [ #pharo ]
+		}
+	],
+	#testing : {
+		#packages : [ 'Jinja-Tests' ]
+	}
+}
