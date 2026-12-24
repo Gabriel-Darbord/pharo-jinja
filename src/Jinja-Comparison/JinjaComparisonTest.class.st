@@ -8,6 +8,16 @@ Class {
 	#package : 'Jinja-Comparison'
 }
 
+{ #category : 'private' }
+JinjaComparisonTest >> check: aBlock [
+
+	| comparison |
+	comparison := JinjaChatComparison folder: self folder.
+	aBlock value: comparison.
+	self assert: comparison count > 0.
+	self assert: comparison differences isEmpty description: [ comparison report ]
+]
+
 { #category : 'running' }
 JinjaComparisonTest >> compare: aFileName [
 	"Every difference without a reason fails. The report has all of them."
@@ -30,6 +40,18 @@ JinjaComparisonTest >> runCaseManaged [
 	"There is much to compare: no limit of time."
 
 	^ self runCase
+]
+
+{ #category : 'tests' }
+JinjaComparisonTest >> testChatTemplates [
+
+	self check: [ :comparison | comparison run ]
+]
+
+{ #category : 'tests' }
+JinjaComparisonTest >> testChatTokens [
+
+	self check: [ :comparison | comparison runTokens ]
 ]
 
 { #category : 'tests' }

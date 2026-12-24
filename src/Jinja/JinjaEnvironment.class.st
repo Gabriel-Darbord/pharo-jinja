@@ -84,6 +84,14 @@ JinjaEnvironment >> addExtension: anExtension [
 ]
 
 { #category : 'accessing' }
+JinjaEnvironment >> addFunctionsOf: aCallablesClass [
+	"Add the filters, tests and functions that the pragmas of a subclass of JinjaCallables declare."
+
+	(JinjaLibraryFunction allIn: aCallablesClass) keysAndValuesDo: [ :name :function |
+		(self perform: function kind) at: name put: function ]
+]
+
+{ #category : 'accessing' }
 JinjaEnvironment >> autoescape: aBoolean [
 	"Say whether templates escape what they write for HTML, whatever their names are."
 

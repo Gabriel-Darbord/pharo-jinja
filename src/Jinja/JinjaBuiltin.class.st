@@ -95,6 +95,13 @@ JinjaBuiltin >> isFixed [
 ]
 
 { #category : 'accessing' }
+JinjaBuiltin >> kind [
+	"Answer #filters, #tests or #globals."
+
+	^ kind
+]
+
+{ #category : 'accessing' }
 JinjaBuiltin >> name [
 
 	^ name

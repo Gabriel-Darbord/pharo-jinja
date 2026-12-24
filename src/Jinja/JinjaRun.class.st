@@ -17,7 +17,9 @@ Class {
 		'printed',
 		'modules',
 		'context',
-		'maximumMemory'
+		'maximumMemory',
+		'outermost',
+		'marks'
 	],
 	#category : 'Jinja-Running',
 	#package : 'Jinja',
@@ -101,6 +103,7 @@ JinjaRun >> capture: aBlock [
 	| outer text |
 	outer := output.
 	output := JinjaOutput limit: limits maximumSize.
+	outermost ifNil: [ outermost := output ].
 	aBlock value.
 	text := output contents.
 	output := outer.
@@ -431,6 +434,20 @@ JinjaRun >> locateErrorsIn: aBlock [
 				  error pass ]
 ]
 
+{ #category : 'writing' }
+JinjaRun >> mark: aString as: aSymbol [
+	"Remember where a text that comes next in the whole output will be. A tag of an extension can use it."
+
+	marks add: aSymbol -> (outermost size + 1 to: outermost size + aString size)
+]
+
+{ #category : 'accessing' }
+JinjaRun >> marks [
+	"Answer associations between a name and an interval of my whole text, in the order in which the parts ended."
+
+	^ marks
+]
+
 { #category : 'values' }
 JinjaRun >> markupOf: aValue [
 	"Answer the text as a safe string, without a change."
@@ -539,6 +556,8 @@ JinjaRun >> render: aTemplate in: aContext [
 JinjaRun >> reset [
 
 	output := JinjaOutput limit: limits maximumSize.
+	outermost := nil.
+	marks := OrderedCollection new.
 	printed := OrderedCollection new.
 	modules := IdentityDictionary new.
 	depth := 0.
