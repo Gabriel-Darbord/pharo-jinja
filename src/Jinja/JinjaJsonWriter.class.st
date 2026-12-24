@@ -18,15 +18,42 @@ Class {
 		'isAscii',
 		'open'
 	],
+	#classVars : [
+		'AsciiEscapes',
+		'Escapes',
+		'UnsafeCharacters'
+	],
 	#category : 'Jinja-Filters',
 	#package : 'Jinja',
 	#tag : 'Filters'
 }
 
+{ #category : 'accessing' }
+JinjaJsonWriter class >> escapes: isAscii [
+	"The characters that a string of JSON can not hold as they are."
+
+	Escapes ifNil: [
+			Escapes := CharacterSet new.
+			0 to: 31 do: [ :code | Escapes add: (Character value: code) ].
+			Escapes addAll: '"\'.
+			AsciiEscapes := (CharacterSet newFrom: (((32 to: 126) collect: [ :code | Character value: code ]) copyWithoutAll: '"\'))
+				                complement ].
+	^ isAscii
+		  ifTrue: [ AsciiEscapes ]
+		  ifFalse: [ Escapes ]
+]
+
 { #category : 'instance creation' }
 JinjaJsonWriter class >> in: aRun [
 
 	^ self new setRun: aRun
+]
+
+{ #category : 'accessing' }
+JinjaJsonWriter class >> unsafeCharacters [
+	"The characters that the filter tojson does not leave in a page."
+
+	^ UnsafeCharacters ifNil: [ UnsafeCharacters := CharacterSet newFrom: '<>&''' ]
 ]
 
 { #category : 'accessing' }
@@ -155,23 +182,6 @@ JinjaJsonWriter >> writeArray: aValue [
 ]
 
 { #category : 'private' }
-JinjaJsonWriter >> writeCharacter: aCharacter [
-
-	| code index |
-	code := aCharacter asInteger.
-	(code >= 32 and: [ code ~= 34 and: [ code ~= 92 and: [ isAscii not or: [ code < 127 ] ] ] ]) ifTrue: [
-		^ stream nextPut: aCharacter ].
-	index := #( 34 92 10 13 9 12 8 ) indexOf: code.
-	index > 0 ifTrue: [
-			^ stream
-				  nextPut: $\;
-				  nextPut: ('"\nrtfb' at: index) ].
-	code <= 16rFFFF ifTrue: [ ^ self writeCode: code ].
-	self writeCode: 16rD800 + (code - 16r10000 bitShift: -10).
-	self writeCode: 16rDC00 + (code - 16r10000 bitAnd: 16r3FF)
-]
-
-{ #category : 'private' }
 JinjaJsonWriter >> writeCode: anInteger [
 
 	JinjaText
@@ -196,6 +206,21 @@ JinjaJsonWriter >> writeDictionary: aValue [
 ]
 
 { #category : 'private' }
+JinjaJsonWriter >> writeEscaped: aCharacter [
+
+	| code index |
+	code := aCharacter asInteger.
+	index := #( 34 92 10 13 9 12 8 ) indexOf: code.
+	index > 0 ifTrue: [
+			^ stream
+				  nextPut: $\;
+				  nextPut: ('"\nrtfb' at: index) ].
+	code <= 16rFFFF ifTrue: [ ^ self writeCode: code ].
+	self writeCode: 16rD800 + (code - 16r10000 bitShift: -10).
+	self writeCode: 16rDC00 + (code - 16r10000 bitAnd: 16r3FF)
+]
+
+{ #category : 'private' }
 JinjaJsonWriter >> writeLineAt: aLevel [
 
 	indent ifNil: [ ^ self ].
@@ -214,6 +239,10 @@ JinjaJsonWriter >> writeNumber: aValue [
 JinjaJsonWriter >> writeString: aString [
 
 	stream nextPut: $".
-	aString do: [ :each | self writeCharacter: each ].
+	JinjaText
+		write: aString
+		on: stream
+		replacing: (self class escapes: isAscii)
+		with: [ :each :output | self writeEscaped: each ].
 	stream nextPut: $"
 ]

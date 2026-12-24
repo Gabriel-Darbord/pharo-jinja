@@ -10,7 +10,8 @@ Class {
 	#name : 'JinjaText',
 	#superclass : 'Object',
 	#classVars : [
-		'HiddenNames'
+		'HiddenNames',
+		'SpecialCharacters'
 	],
 	#category : 'Jinja-Values',
 	#package : 'Jinja',
@@ -69,10 +70,7 @@ JinjaText class >> does: aString have: aPart at: anIndex [
 JinjaText class >> escape: aString [
 	"Answer the string with what has a meaning in HTML replaced."
 
-	(aString anySatisfy: [ :each | self isSpecial: each ]) ifFalse: [ ^ aString ].
-	^ String
-		  new: aString size + 16
-		  streamContents: [ :stream | aString do: [ :each | stream nextPutAll: (self escapeCharacter: each) ] ]
+	^ self replace: self specialCharacters in: aString with: [ :each :stream | stream nextPutAll: (self escapeCharacter: each) ]
 ]
 
 { #category : 'quoting' }
@@ -278,14 +276,6 @@ JinjaText class >> isSpace: aCharacter [
 	^ (code between: 8192 and: 8202) or: [ #( 133 160 5760 8232 8233 8239 8287 12288 ) includes: code ]
 ]
 
-{ #category : 'escaping' }
-JinjaText class >> isSpecial: aCharacter [
-
-	| code |
-	code := aCharacter asInteger.
-	^ code <= 62 and: [ code = 38 or: [ code = 60 or: [ code = 62 or: [ code = 39 or: [ code = 34 ] ] ] ] ]
-]
-
 { #category : 'testing' }
 JinjaText class >> isWord: aCharacter [
 	"Answer whether the character matches \w in a regular expression of Python."
@@ -395,6 +385,19 @@ JinjaText class >> quote: aString on: aStream [
 	aStream nextPut: quote
 ]
 
+{ #category : 'escaping' }
+JinjaText class >> replace: aCharacterSet in: aString with: aBlock [
+	"Answer the string itself when none of the characters is in it. The block writes what stands for a character on a stream."
+
+	(aString indexOfAnyOf: aCharacterSet startingAt: 1) = 0 ifTrue: [ ^ aString ].
+	^ String new: aString size + 16 streamContents: [ :stream |
+			  self
+				  write: aString
+				  on: stream
+				  replacing: aCharacterSet
+				  with: aBlock ]
+]
+
 { #category : 'searching' }
 JinjaText class >> search: aPart in: aString from: start to: stop by: aStep [
 	"Answer where the part begins, or 0, and look at each character of the string once (Knuth, Morris and Pratt). A step of -1 goes from the end to the beginning."
@@ -416,6 +419,12 @@ JinjaText class >> search: aPart in: aString from: start to: stop by: aStep [
 						  ifTrue: [ index - size + 1 ]
 						  ifFalse: [ index ] ] ].
 	^ 0
+]
+
+{ #category : 'escaping' }
+JinjaText class >> specialCharacters [
+
+	^ SpecialCharacters ifNil: [ SpecialCharacters := CharacterSet newFrom: '&<>''"' ]
 ]
 
 { #category : 'splitting' }
@@ -565,4 +574,17 @@ JinjaText class >> unescapeFrom: input on: output [
 				  nextPut: $\;
 				  nextPut: next ].
 	output nextPut: (#( 92 39 34 7 8 12 10 13 9 11 ) at: index) asCharacter
+]
+
+{ #category : 'escaping' }
+JinjaText class >> write: aString on: aStream replacing: aCharacterSet with: aBlock [
+	"Characters that stay are written together: that is much faster than one by one."
+
+	| start next |
+	start := 1.
+	[ (next := aString indexOfAnyOf: aCharacterSet startingAt: start) = 0 ] whileFalse: [
+			aStream next: next - start putAll: aString startingAt: start.
+			aBlock value: (aString at: next) value: aStream.
+			start := next + 1 ].
+	aStream next: aString size - start + 1 putAll: aString startingAt: start
 ]

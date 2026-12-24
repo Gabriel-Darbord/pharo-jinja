@@ -421,6 +421,7 @@ JinjaFilters >> join: strings with: aSeparator [
 
 { #category : 'objects' }
 JinjaFilters >> jsonOf: aValue indent: anIndent [
+	"What has a meaning in HTML is written as a code, so that the text can stand in a script or an attribute."
 
 	<jinjaFilter: 'tojson' arguments: #( value #( indent nil ) )>
 	| text |
@@ -428,16 +429,12 @@ JinjaFilters >> jsonOf: aValue indent: anIndent [
 		        sortsKeys: true;
 		        indent: anIndent;
 		        textOf: aValue.
-	^ JinjaMarkup on: (String new: text size streamContents: [ :stream |
-				   text do: [ :each |
-						   ('<>&''' includes: each)
-							   ifTrue: [
-									   JinjaText
-										   hexadecimal: each asInteger
-										   size: 4
-										   prefix: '\u'
-										   on: stream ]
-							   ifFalse: [ stream nextPut: each ] ] ])
+	^ JinjaMarkup on: (JinjaText replace: JinjaJsonWriter unsafeCharacters in: text with: [ :each :stream |
+				   JinjaText
+					   hexadecimal: each asInteger
+					   size: 4
+					   prefix: '\u'
+					   on: stream ])
 ]
 
 { #category : 'lists' }

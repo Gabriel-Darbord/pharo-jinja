@@ -309,6 +309,7 @@ JinjaUnicode class >> kindOf: aCharacter [
 { #category : 'values' }
 JinjaUnicode class >> lowercase: aString [
 
+	aString isAsciiString ifTrue: [ ^ aString asString asLowercase ].
 	(aString includes: self sigma) ifFalse: [ ^ self convert: aString with: Lowercase ].
 	^ String streamContents: [ :stream | 1 to: aString size do: [ :index | self lowercaseAt: index of: aString on: stream ] ]
 ]
@@ -455,6 +456,7 @@ JinjaUnicode class >> titlecaseOf: aCharacter [
 { #category : 'values' }
 JinjaUnicode class >> uppercase: aString [
 
+	aString isAsciiString ifTrue: [ ^ aString asString asUppercase ].
 	^ self convert: aString with: Uppercase
 ]
 
