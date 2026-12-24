@@ -11,11 +11,17 @@ Class {
 
 { #category : 'asserting' }
 JinjaLimitTest >> assertAll: templates failWithin: aDuration [
+
+	self assertAll: templates with: #(  ) failWithin: aDuration
+]
+
+{ #category : 'asserting' }
+JinjaLimitTest >> assertAll: templates with: aDictionary failWithin: aDuration [
 	"Each template ends in an error of a limit, soon, and without most of the memory."
 
 	templates do: [ :each |
 			| error time |
-			time := [ error := self errorOf: each with: #(  ) ] timeToRun.
+			time := [ error := self errorOf: each with: aDictionary ] timeToRun.
 			self assert: each -> error class equals: each -> JinjaLimitError.
 			self assert: time < aDuration ]
 ]
@@ -72,6 +78,58 @@ JinjaLimitTest >> testImageGoesOn [
 
 	self assertAll: #( '{% set a = "a" * 10 ** 9 %}' ) failWithin: 1 second.
 	self assert: '{{ 1 + 1 }}' renders: '2'
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testKeyThatHoldsItselfTwice [
+	"The tuple has 60 levels, and each one holds the next one twice."
+
+	| start |
+	start := '{% set ns = namespace(a=(1,)) %}{% for i in range(60) %}{% set ns.a = (ns.a, ns.a) %}{% endfor %}'.
+	self
+		assertAll:
+			(#( '{{ {}.get(ns.a) }}' '{{ {ns.a: 1} }}' '{{ ns.a in {} }}' '{{ [ns.a] | unique | list }}' '{{ dict([(ns.a, 1)]) }}'
+			    '{{ {}.fromkeys([ns.a]) }}' ) collect: [ :each | start , each ])
+		failWithin: 2 seconds.
+	self
+		assertAll: { (start , '{{ letters.symmetric_difference([ns.a]) }}') }
+		with: { ('letters' -> (Set with: 'a')) }
+		failWithin: 2 seconds.
+	self assertExpressions: #( '{((1, "a"), 2): "b"}[((true, "a"), 2.0)]' 'b' )
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testKeyWithALongText [
+
+	self
+		assertAll: #( '{% set a = "a" * 10 ** 6 %}{{ {}.get((a,) * 1000) }}' '{% set a = 10 ** 9999 %}{{ {}.get((a,) * 10 ** 6) }}' )
+		failWithin: 2 seconds.
+	self assertExpressions: #( '{"a" * 10 ** 6: 1}["a" * 10 ** 6]' '1' )
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testLargeCollectionOfTheProgram [
+	"It is never copied as a whole."
+
+	environment limits duration: 1 second.
+	self
+		assertAll:
+			#( '{{ a }}' '{{ a | tojson }}' '{{ a | pprint }}' '{{ a.copy() }}' '{{ a[1:] | length }}' '{{ a | list }}' '{{ a | reverse | list }}'
+			   '{{ a + [1] }}' '{{ a * 2 }}' '{{ a | sort }}' '{% for each in a %}{% endfor %}' '{{ a == a }}' '{{ a.count(5) }}'
+			   '{{ a.index("b") }}' )
+		with: { ('a' -> (1 to: 1000000000)) }
+		failWithin: 5 seconds.
+	self assert: '{{ a | length }} {{ a[5] }} {{ a | first }}' with: { ('a' -> (1 to: 1000000000)) } renders: '1000000000 6 1'
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testManyConstantTexts [
+	"The texts become one, without copying the first ones again and again."
+
+	| source template |
+	source := String streamContents: [ :stream | 1000 timesRepeat: [ stream << '{{ "a" * 9999 }}' ] ].
+	self should: [ template := environment templateFromString: source ] notTakeMoreThan: 5 seconds.
+	self assert: template render size equals: 9999000
 ]
 
 { #category : 'tests' }
@@ -170,6 +228,43 @@ JinjaLimitTest >> testTimeIsForEachRendering [
 	template := environment templateFromString: '{% for i in range(1000) %}{{ i }}{% endfor %}'.
 	400 milliSeconds wait.
 	self assert: (template render first: 5) equals: '01234'
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testTimeOfElementsLeftOut [
+	"No element comes out, so the loop that asks for the next one is not in the template."
+
+	environment limits duration: 200 milliSeconds.
+	self
+		assertAll: #( '{% set a = "A" * 10 ** 6 %}{{ ([a] * 1000) | unique | list | length }}'
+			   '{% set a = "A" * 10 ** 6 %}{{ ([a] * 100000) | select("lower") | list | length }}'
+			   '{% set a = "A" * 10 ** 6 %}{% for b in [a] * 100000 if b == a ~ "" and false %}{% endfor %}' )
+		failWithin: 5 seconds
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testTimeOfPreparing [
+	"All constants of a template share one time. Those that are left are computed when it is rendered."
+
+	environment limits duration: 200 milliSeconds.
+	{
+		('{{ ("ab" * 4999) | sort | length }}' -> 500).
+		('{% set a = [[[0] * 9999] * 9999] * 9999 %}' -> 10) } do: [ :each |
+			| source |
+			source := String streamContents: [ :stream | each value timesRepeat: [ stream << each key ] ].
+			self should: [ environment templateFromString: source ] notTakeMoreThan: 5 seconds ]
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testTimeOfTheKeysOfASort [
+	"To sort, each text is first made lower case."
+
+	environment limits duration: 200 milliSeconds.
+	self
+		assertAll:
+		#( '{% set a = "A" * 10 ** 6 %}{{ ([a] * 1000) | sort | length }}'
+		   '{% set a = "A" * 10 ** 6 %}{{ ([a, a ~ "A"] * 500) | sort(true, true) | length }}' )
+		failWithin: 5 seconds
 ]
 
 { #category : 'tests' }

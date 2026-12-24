@@ -38,7 +38,7 @@ JinjaPercentFormat >> characterFrom: aValue [
 					((type numberFrom: aValue) between: 0 and: 16r10FFFF) ifFalse: [ JinjaOverflowError signal: '%c arg not in range(0x110000)' ].
 					^ (Character value: (type numberFrom: aValue)) asString ].
 			(type isText and: [ (type stringOf: aValue) size = 1 ]) ifTrue: [ ^ type stringOf: aValue ] ].
-	JinjaTypeError signal: '%c requires an int or a unicode character, not ' , (type nameOf: aValue)
+	JinjaTypeError signal: '%c requires int or char'
 ]
 
 { #category : 'private' }
@@ -120,11 +120,11 @@ JinjaPercentFormat >> format: aValue with: aField [
 	type = $s ifTrue: [ ^ aField formatText: (self escape: (run textOf: aValue) of: aValue) ].
 	type = $r ifTrue: [ ^ aField formatText: (self escape: (run printOf: aValue)) ].
 	type = $a ifTrue: [ ^ aField formatText: (self escape: (JinjaText asciiOf: (run printOf: aValue))) ].
-	type = $c ifTrue: [ ^ aField formatText: (self characterFrom: aValue) ].
+	type = $c ifTrue: [ ^ aField pad: (self characterFrom: aValue) ].
 	('diu' includes: type) ifTrue: [
 			self checkDigitsOf: aValue.
 			aField type: $d.
-			^ aField formatNumber: (self integerFrom: aValue) ].
+			^ aField formatNumber: (self integerFrom: aValue for: type) ].
 	('oxX' includes: type) ifTrue: [ ^ aField formatNumber: (self exactIntegerFrom: aValue for: type) ].
 	('eEfFgG' includes: type) ifTrue: [ ^ aField formatNumber: (self floatFrom: aValue) ].
 	JinjaValueError signal: ('unsupported format character {1} (0x{2}) at index {3}' format: {
@@ -134,13 +134,15 @@ JinjaPercentFormat >> format: aValue with: aField [
 ]
 
 { #category : 'private' }
-JinjaPercentFormat >> integerFrom: aValue [
+JinjaPercentFormat >> integerFrom: aValue for: aCharacter [
 
 	| type |
 	type := aValue jinjaType.
 	type isNumeric ifTrue: [ ^ JinjaFloats truncate: (type numberFrom: aValue) ].
 	(self isHelped: aValue) ifTrue: [ ^ type integerFrom: aValue in: run ].
-	JinjaTypeError signal: '%d format: a real number is required, not ' , (type nameOf: aValue)
+	JinjaTypeError signal: ('%{1} format: a real number is required, not {2}' format: {
+				 aCharacter asString.
+				 (type nameOf: aValue) })
 ]
 
 { #category : 'private' }
@@ -210,8 +212,10 @@ JinjaPercentFormat >> nextArgument [
 
 { #category : 'private' }
 JinjaPercentFormat >> nextField [
+	"Only `%%` stands for the sign itself. With something between, as in `%5%`, it is a letter that Python does not know."
 
 	| field value |
+	(input peekFor: $%) ifTrue: [ ^ '%' ].
 	field := JinjaPercentField new.
 	value := (input peekFor: $()
 		         ifTrue: [ self keyedValue ]
@@ -223,7 +227,6 @@ JinjaPercentFormat >> nextField [
 	(input atEnd not and: [ 'hlL' includes: input peek ]) ifTrue: [ input next ].
 	input atEnd ifTrue: [ JinjaValueError signal: 'incomplete format' ].
 	field type: input next.
-	field type = $% ifTrue: [ ^ '%' ].
 	value == JinjaMissing ifTrue: [ value := self nextArgument ].
 	^ self format: value asJinjaValue with: field
 ]

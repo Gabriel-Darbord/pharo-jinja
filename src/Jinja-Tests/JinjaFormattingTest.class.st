@@ -10,6 +10,16 @@ Class {
 }
 
 { #category : 'tests' }
+JinjaFormattingTest >> testAlternateForm [
+	"With `#`, a float keeps its point and its zeros."
+
+	self assertExpressions:
+		#( '"{:#.0}".format(77.2619)' '8.e+01' '"{:0=-#14.12}".format(0.375)' '0.375000000000' '"{:#.4}".format(1234.0)'
+		   '1.234e+03' '"{:#.4}".format(0.0)' '0.000' '"{:#}".format(1e30)' '1.e+30' '"{:#.0f}".format(77.2)' '77.' '"%#.3g" % 5'
+		   '5.00' )
+]
+
+{ #category : 'tests' }
 JinjaFormattingTest >> testBraces [
 
 	self assertExpressions:
@@ -32,6 +42,15 @@ JinjaFormattingTest >> testBracesErrors [
 ]
 
 { #category : 'tests' }
+JinjaFormattingTest >> testNegativeZero [
+
+	self assertExpressions:
+		#( '"{:z.1f}".format(-0.01)' '0.0' '"{:z.1e}".format(-0.0)' '0.0e+00' '"{:.1f}".format(-0.01)' '-0.0' '"{:z}".format(-1.5)'
+		   '-1.5' ).
+	self assertExpressions: #( '"{:.1f}".format("nan" | float)' 'nan' '"{:+}".format("nan" | float)' '+nan' )
+]
+
+{ #category : 'tests' }
 JinjaFormattingTest >> testPercent [
 
 	self assertExpressions:
@@ -41,11 +60,21 @@ JinjaFormattingTest >> testPercent [
 ]
 
 { #category : 'tests' }
+JinjaFormattingTest >> testPercentCharacter [
+	"A precision does not cut a character."
+
+	self assertExpressions: #( '"%.0c|" % " "' ' |' '"%3.0c|" % 65' '  A|' '"%-3c|" % "a"' 'a  |' )
+]
+
+{ #category : 'tests' }
 JinjaFormattingTest >> testPercentErrors [
 
 	self assertExpressionsFail: #( #( '"%d" % "a"' 'TypeError' '%d format: a real number is required, not str' )
-		   #( '"%s" % (1, 2)' 'TypeError' 'not all arguments converted during string formatting' )
+		   #( '"%i" % "a"' 'TypeError' '%i format: a real number is required, not str' )
+		   #( '"%c" % "ab"' 'TypeError' '%c requires int or char' ) #( '"%s" % (1, 2)' 'TypeError' 'not all arguments converted during string formatting' )
 		   #( '"%s %s" % 1' 'TypeError' 'not enough arguments for format string' )
 		   #( '"%q" % 1' 'ValueError' 'unsupported format character ''q'' (0x71) at index 1' )
+		   #( '"%5%" % 1' 'ValueError' 'unsupported format character ''%'' (0x25) at index 2' )
+		   #( '"%5%" % ()' 'TypeError' 'not enough arguments for format string' )
 		   #( '"%(a)s" % 1' 'TypeError' 'format requires a mapping' ) )
 ]

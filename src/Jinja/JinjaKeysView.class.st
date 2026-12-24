@@ -21,6 +21,13 @@ JinjaKeysView >> includes: aValue in: aRun [
 	^ dictionary jinjaType does: dictionary contain: aValue in: aRun
 ]
 
+{ #category : 'methods' }
+JinjaKeysView >> isDisjointFrom: anObject in: aRun [
+
+	<jinjaMethod: 'isdisjoint' arguments: #( other #/ )>
+	^ self is: anObject disjointIn: aRun
+]
+
 { #category : 'accessing' }
 JinjaKeysView >> pythonName [
 

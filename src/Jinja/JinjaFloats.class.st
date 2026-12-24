@@ -213,9 +213,10 @@ JinjaFloats class >> infinity: anInfinity power: aFloat [
 
 { #category : 'formatting' }
 JinjaFloats class >> isNegative: aNumber [
+	"A zero can be negative. What is not a number has no sign, whatever its bits say."
 
 	^ aNumber isFloat
-		  ifTrue: [ aNumber signBit = 1 ]
+		  ifTrue: [ aNumber signBit = 1 and: [ aNumber isNaN not ] ]
 		  ifFalse: [ aNumber < 0 ]
 ]
 
@@ -483,15 +484,16 @@ JinjaFloats class >> scientific: aNumber digits: aSize [
 	^ digits printString -> exponent
 ]
 
-{ #category : 'printing' }
-JinjaFloats class >> short: aNumber digits: aSize [
+{ #category : 'formatting' }
+JinjaFloats class >> short: aNumber digits: aSize keepZeros: aBoolean [
 	"Answer the number as `format(x, '.4')` does: like '%.4g', but it still looks like a float."
 
 	| size parts digits exponent |
 	(self special: aNumber) ifNotNil: [ :special | ^ special ].
 	size := aSize max: 1.
 	parts := self scientific: aNumber digits: size.
-	digits := (parts key trimRight: [ :each | each = $0 ]) ifEmpty: [ '0' ].
+	digits := parts key.
+	aBoolean ifFalse: [ digits := (digits trimRight: [ :each | each = $0 ]) ifEmpty: [ '0' ] ].
 	exponent := parts value.
 	^ String streamContents: [ :stream |
 			  (self isNegative: aNumber) ifTrue: [ stream nextPut: $- ].

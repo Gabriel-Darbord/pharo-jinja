@@ -45,10 +45,13 @@ JinjaRun >> addTo: aDictionary from: aValue [
 
 	aValue jinjaType isUndefined ifTrue: [ ^ aValue failIn: self ].
 	aValue jinjaType isMapping ifTrue: [
-		^ aValue keysAndValuesDo: [ :key :value | aDictionary at: key asJinjaValue put: value asJinjaValue ] ].
-	(self arrayFrom: aValue) do: [ :each |
+			^ aValue keysAndValuesDo: [ :key :value |
+					  self tick.
+					  aDictionary at: key asJinjaValue put: value asJinjaValue ] ].
+	(self arrayFrom: aValue) withIndexDo: [ :each :index |
 			| pair |
-			pair := self unpack: each into: 2.
+			self tick.
+			pair := self pairFrom: each at: index - 1.
 			aDictionary at: pair first asJinjaValue put: pair second asJinjaValue ]
 ]
 
@@ -478,10 +481,35 @@ JinjaRun >> nest: aBlock [
 	^ value
 ]
 
+{ #category : 'values' }
+JinjaRun >> nextOf: anIterator that: aBlock [
+	"Answer the next element for which the block is true, or JinjaMissing."
+
+	anIterator do: [ :each |
+			self tick.
+			(aBlock value: each) ifTrue: [ ^ each ] ].
+	^ JinjaMissing
+]
+
 { #category : 'accessing' }
 JinjaRun >> output [
 
 	^ output
+]
+
+{ #category : 'private' }
+JinjaRun >> pairFrom: aValue at: anIndex [
+	"Answer the key and the value that an element of a list gives to a dictionary."
+
+	| values |
+	(aValue jinjaType isIterable: aValue) ifFalse: [
+		JinjaTypeError signal: ('cannot convert dictionary update sequence element #{1} to a sequence' format: { anIndex }) ].
+	values := self arrayFrom: aValue.
+	values size = 2 ifFalse: [
+			JinjaValueError signal: ('dictionary update sequence element #{1} has length {2}; 2 is required' format: {
+						 anIndex.
+						 values size }) ].
+	^ values
 ]
 
 { #category : 'running' }
@@ -501,6 +529,20 @@ JinjaRun >> positionOf: aNode [
 ]
 
 { #category : 'values' }
+JinjaRun >> print: aSize elementsOn: aStream using: aBlock [
+	"Write so many elements with commas between them. The block writes the element at an index, from 1."
+
+	| start |
+	1 to: aSize do: [ :index |
+			index > 1 ifTrue: [ aStream nextPutAll: ', ' ].
+			start := aStream position.
+			aBlock value: index.
+			self tick.
+			self checkPositionOf: aStream.
+			self checkSize: aStream position - start ]
+]
+
+{ #category : 'values' }
 JinjaRun >> print: aValue on: aStream [
 
 	self tick.
@@ -511,14 +553,7 @@ JinjaRun >> print: aValue on: aStream [
 JinjaRun >> printAll: elements on: aStream using: aBlock [
 	"Write the elements with commas between them."
 
-	| start |
-	elements withIndexDo: [ :each :index |
-			index > 1 ifTrue: [ aStream nextPutAll: ', ' ].
-			start := aStream position.
-			aBlock value: each.
-			self tick.
-			self checkPositionOf: aStream.
-			self checkSize: aStream position - start ]
+	self print: elements size elementsOn: aStream using: [ :index | aBlock value: (elements at: index) ]
 ]
 
 { #category : 'values' }
@@ -601,7 +636,8 @@ JinjaRun >> sort: anArray by: aBlockOrNil reversed: aBoolean [
 
 	| pairs |
 	pairs := anArray collect: [ :each |
-		         (aBlockOrNil ifNil: [ each asJinjaValue ] ifNotNil: [ aBlockOrNil value: each asJinjaValue ]) -> each ].
+			         self tick.
+			         (aBlockOrNil ifNil: [ each asJinjaValue ] ifNotNil: [ aBlockOrNil value: each asJinjaValue ]) -> each ].
 	pairs := aBoolean
 		         ifTrue: [ ((JinjaSorter in: self) sort: pairs reversed) reversed ]
 		         ifFalse: [ (JinjaSorter in: self) sort: pairs ].

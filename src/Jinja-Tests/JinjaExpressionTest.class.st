@@ -105,6 +105,15 @@ JinjaExpressionTest >> testSlices [
 ]
 
 { #category : 'tests' }
+JinjaExpressionTest >> testSlicesErrors [
+	"Python looks at the step before the other bounds."
+
+	self assertExpressionsFail: #( #( '[1, 2, 3][-1:1.5:0]' 'ValueError' 'slice step cannot be zero' )
+		   #( '"abc" | list + (1, 2)["a"::0]' 'ValueError' 'slice step cannot be zero' ) ).
+	self assert: '{% set x = {"a": 1}[[]:2] %}' fails: JinjaTypeError saying: 'unhashable type: ''list'''
+]
+
+{ #category : 'tests' }
 JinjaExpressionTest >> testSubscripts [
 
 	self assertExpressions:

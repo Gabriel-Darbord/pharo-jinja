@@ -17,11 +17,13 @@ for what this page lists.
 
 - Everything that is asynchronous.
 - Complex numbers, for example `(-1) ** 0.5`, and bytes, for example `'a'.encode()`.
-- `float.hex`, and characters by their name in a string, as `'\N{BULLET}'`.
+- `float.hex`, `float.fromhex`, `int.to_bytes` and `int.from_bytes`.
+- Characters by their name in a string, as `'\N{BULLET}'`.
 - Directives of `strftime_now` on which C libraries do not agree.
 
 ## Left out
 
+- The attribute `mapping` of what `keys()`, `values()` and `items()` answer.
 - The bytecode cache, native types, the compiler to modules of Python, and loaders for
   packages of Python.
 - `policies` of an environment. `JinjaTranslations trims: true` replaces the one for
@@ -58,14 +60,26 @@ the same:
 
 ## Small things
 
-- The text of an error is the one of Python in nearly all cases. The kind and the line are
-  always the same.
+- The text of an error is the one of Python in nearly all cases. An exception is a method
+  that is called with too few or too many arguments: the kind is the same, and the text
+  is another one.
+- When two arguments of one call are wrong, the error can be about the other one.
+- Where Python signals its own `RuntimeError` or `SyntaxError`, the error here is the one
+  of Jinja, `JinjaRuntimeError` or `JinjaSyntaxError`. This is so for `cycler()` without
+  items, for a dictionary that changes its size in a loop, and for the same argument name
+  twice in a macro or in a call.
+- `{% autoescape x %}` looks at `x` at once. Jinja looks at it when something in the block
+  is written. So with `JinjaStrictUndefined` and an `x` without a value, an empty block is
+  an error here and not in Python.
+- A constant part that gives `inf` or `nan`, as in `{{ "{:e}".format("nan" | float) }}`,
+  works here. Jinja writes it into its Python code as a name, and signals a `NameError`.
 - When a list has more than 63 elements, and some of them can not be compared, `sort` can
   name another pair than Python in its error.
 - `{% debug %}` writes one name on each line.
 - `x is sameas y` is true for equal numbers and strings of the same type. Python answers
   what its memory happens to hold.
 - Sets that a method of a set makes can not be changed.
-- Arguments that Python only takes by name are also taken by position.
+- Arguments that Python only takes by name are also taken by position. The `count` of
+  `replace` can also be given by name for a text that is safe for HTML.
 - `random` and `lipsum` use the random numbers of Pharo.
 - Characters are those of Unicode 15.1, as in Python 3.13, in every version of Pharo.

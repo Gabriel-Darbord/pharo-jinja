@@ -110,7 +110,7 @@ JinjaScope >> capturedFor: aNode [
 
 { #category : 'binding' }
 JinjaScope >> checkConstants: nodes with: aBlock [
-	"Evaluate the block with the value of each node and with the run, up to the first node that is not constant. Jinja computes them before the template is rendered, so an error of the block is an error of the template."
+	"Evaluate the block with the value of each node and with the run, up to the first node that is not constant. Jinja computes them before the template is rendered, so an error of the block is an error of the template. Only what takes too much is left for the rendering."
 
 	isVolatile ifTrue: [ ^ self ].
 	nodes do: [ :each |
@@ -120,7 +120,9 @@ JinjaScope >> checkConstants: nodes with: aBlock [
 			value := [ each valueIn: frame ]
 				         on: JinjaError
 				         do: [ ^ self ].
-			aBlock value: value value: frame run ]
+			[ aBlock value: value value: frame run ]
+				on: JinjaLimitError
+				do: [ ^ self ] ]
 ]
 
 { #category : 'accessing' }
@@ -172,13 +174,17 @@ JinjaScope >> error: aString at: aNode class: anErrorClass [
 JinjaScope >> fold: aNode [
 	"Compute an expression whose parts are constant. When that fails, it must fail while the template is rendered, so the node stays."
 
-	| value type |
-	value := [ aNode valueIn: (binder foldingFrameEscaping: isEscaping) ]
-		         on: JinjaError
-		         do: [ ^ aNode ].
-	type := value jinjaType.
-	type canFold ifTrue: [ ^ (JinjaConstantNode at: aNode) value: value ].
-	(type canRepeat: value) ifTrue: [ aNode beRepeated ].
+	| frame value type canFold canRepeat |
+	frame := binder foldingFrameEscaping: isEscaping.
+	[
+		value := aNode valueIn: frame.
+		type := value jinjaType.
+		canFold := type canFold: value in: frame run.
+		canRepeat := canFold not and: [ type canRepeat: value in: frame run ] ]
+		on: JinjaError
+		do: [ ^ aNode ].
+	canFold ifTrue: [ ^ (JinjaConstantNode at: aNode) value: value ].
+	canRepeat ifTrue: [ aNode beRepeated ].
 	^ (JinjaRepeatedNode at: aNode) node: aNode
 ]
 

@@ -105,8 +105,7 @@ JinjaFormatSpec >> formatInteger: anInteger of: aValue [
 
 	(type isNil or: [ 'dbcoxXn' includes: type ]) ifFalse: [ self failFor: aValue ].
 	precision ifNotNil: [ JinjaValueError signal: 'Precision not allowed in integer format specifier' ].
-	isPositiveZero ifTrue: [
-		JinjaValueError signal: 'Negative zero coercion (z) not allowed in format specifier with integer presentation type' ].
+	isPositiveZero ifTrue: [ JinjaValueError signal: 'Negative zero coercion (z) not allowed in integer format specifier' ].
 	type = $c ifTrue: [ ^ self formatCharacter: anInteger ].
 	^ self formatNumber: anInteger type: (type ifNil: [ $d ])
 ]
@@ -132,11 +131,14 @@ JinjaFormatSpec >> formatNumber: aNumber type: aCharacterOrNil [
 { #category : 'formatting' }
 JinjaFormatSpec >> formatText: aString [
 
-	sign ifNotNil: [ self failText: (sign = Character space ifTrue: [ 'Space' ] ifFalse: [ 'Sign' ]) ].
+	(type isNil or: [ type = $s ]) ifFalse: [ self failFor: '' ].
+	sign ifNotNil: [
+			self failText: (sign = Character space
+					 ifTrue: [ 'Space' ]
+					 ifFalse: [ 'Sign' ]) ].
 	isPositiveZero ifTrue: [ JinjaValueError signal: 'Negative zero coercion (z) not allowed in string format specifier' ].
 	isAlternate ifTrue: [ self failText: 'Alternate form (#)' ].
 	alignment = $= ifTrue: [ self failText: '''='' alignment' ].
-	(type isNil or: [ type = $s ]) ifFalse: [ self failFor: '' ].
 	^ self
 		  pad: {
 				  ''.

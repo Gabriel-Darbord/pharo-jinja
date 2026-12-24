@@ -175,6 +175,7 @@ JinjaJsonWriter >> writeAll: elements with: aBlock [
 { #category : 'private' }
 JinjaJsonWriter >> writeArray: aValue [
 
+	run checkSize: aValue size.
 	stream nextPut: $[.
 	self writeAll: aValue asArray with: [ :each | self write: each asJinjaValue ].
 	stream nextPut: $]

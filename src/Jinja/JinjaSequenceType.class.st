@@ -75,13 +75,23 @@ JinjaSequenceType >> elementsOf: aValue [
 	^ aValue
 ]
 
+{ #category : 'private' }
+JinjaSequenceType >> failIndexOf: anElement in: aRun [
+
+	JinjaValueError signal: ('{1} is not in {2}' format: {
+				 (aRun printOf: anElement).
+				 self name })
+]
+
 { #category : 'comparing' }
 JinjaSequenceType >> firstDifferenceOf: aSequence and: anotherSequence in: aRun [
 	"Answer the index, from 1, of the first elements that are not equal, or 0."
 
 	^ aRun nest: [
 			  (1 to: (aSequence size min: anotherSequence size))
-				  detect: [ :index | (aRun is: (aSequence at: index) sameAs: (anotherSequence at: index)) not ]
+				  detect: [ :index |
+						  aRun tick.
+						  (aRun is: (aSequence at: index) sameAs: (anotherSequence at: index)) not ]
 				  ifNone: [ 0 ] ]
 ]
 
@@ -89,24 +99,37 @@ JinjaSequenceType >> firstDifferenceOf: aSequence and: anotherSequence in: aRun 
 JinjaSequenceType >> in: aValue occurrencesOf: anElement run: aRun [
 
 	<jinjaMethod: 'count' arguments: #( value #/ )>
-	^ (self elementsOf: aValue) count: [ :each | aRun is: each sameAs: anElement ]
+	| count |
+	count := 0.
+	(self elementsOf: aValue) do: [ :each |
+			aRun tick.
+			(aRun is: each sameAs: anElement) ifTrue: [ count := count + 1 ] ].
+	^ count
+]
+
+{ #category : 'private' }
+JinjaSequenceType >> indexBound: aValue [
+	"Answer where a search begins or ends. For a slice, None is possible too."
+
+	aValue ifNil: [ JinjaTypeError signal: 'slice indices must be integers or have an __index__ method' ].
+	^ self sliceBound: aValue
 ]
 
 { #category : 'methods' }
 JinjaSequenceType >> indexIn: aValue of: anElement from: start to: stop run: aRun [
 
-	<jinjaMethod: 'index' arguments: #( value #( start 0 ) #( stop nil ) #/ )>
+	<jinjaMethod: 'index' arguments: #( value #( start 0 ) #( stop JinjaMissing ) #/ )>
 	| elements range |
 	elements := self elementsOf: aValue.
 	range := JinjaRange
 		         of: elements size
-		         from: (self sliceBound: start)
-		         to: (self sliceBound: stop)
+		         from: (self indexBound: start)
+		         to: (stop == #JinjaMissing ifFalse: [ self indexBound: stop ])
 		         by: 1.
-	range do: [ :index | (aRun is: (elements at: index + 1) sameAs: anElement) ifTrue: [ ^ index ] ].
-	JinjaValueError signal: ('{1} is not in {2}' format: {
-				 (aRun printOf: anElement).
-				 self name })
+	range do: [ :index |
+			aRun tick.
+			(aRun is: (elements at: index + 1) sameAs: anElement) ifTrue: [ ^ index ] ].
+	self failIndexOf: anElement in: aRun
 ]
 
 { #category : 'comparing' }
@@ -192,11 +215,9 @@ JinjaSequenceType >> multiply: aValue with: anotherValue in: aRun [
 
 { #category : 'private' }
 JinjaSequenceType >> printElementsOf: aValue on: aStream in: aRun [
+	"The program may have given a collection that is too large to be copied."
 
-	aRun
-		printAll: ((1 to: aValue size) collect: [ :each | self elementAt: each of: aValue ])
-		on: aStream
-		using: [ :each | aRun print: each on: aStream ]
+	aRun print: aValue size elementsOn: aStream using: [ :index | aRun print: (self elementAt: index of: aValue) on: aStream ]
 ]
 
 { #category : 'operators' }
@@ -251,12 +272,18 @@ JinjaSequenceType >> sizeOf: aValue in: aRun [
 
 { #category : 'collections' }
 JinjaSequenceType >> slice: aValue from: start to: stop by: step in: aRun [
+	"Python looks at the step first."
 
-	^ self copyOf: aValue at: (JinjaRange
-			   of: (self elementsOf: aValue) size
-			   from: (self sliceBound: start)
-			   to: (self sliceBound: stop)
-			   by: (self sliceBound: step))
+	| increment range |
+	increment := self sliceBound: step.
+	increment = 0 ifTrue: [ JinjaValueError signal: 'slice step cannot be zero' ].
+	range := JinjaRange
+		         of: (self elementsOf: aValue) size
+		         from: (self sliceBound: start)
+		         to: (self sliceBound: stop)
+		         by: increment.
+	aRun checkSize: range size.
+	^ self copyOf: aValue at: range
 ]
 
 { #category : 'private' }

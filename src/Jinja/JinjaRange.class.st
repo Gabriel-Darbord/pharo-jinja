@@ -35,11 +35,10 @@ JinjaRange class >> from: start to: stop by: step [
 
 { #category : 'instance creation' }
 JinjaRange class >> of: aSize from: startOrNil to: stopOrNil by: stepOrNil [
-	"Answer the indexes, from 0, that a slice takes from a sequence of the size."
+	"Answer the indexes, from 0, that a slice takes from a sequence of the size. The step is not 0."
 
 	| step lowest highest |
 	step := stepOrNil ifNil: [ 1 ].
-	step = 0 ifTrue: [ JinjaValueError signal: 'slice step cannot be zero' ].
 	lowest := step > 0
 		          ifTrue: [ 0 ]
 		          ifFalse: [ -1 ].

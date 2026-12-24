@@ -27,12 +27,13 @@ JinjaListType >> brackets [
 ]
 
 { #category : 'testing' }
-JinjaListType >> canRepeat: aValue [
+JinjaListType >> canRepeat: aValue in: aRun [
 
 	^ aValue allSatisfy: [ :each |
 			  | value |
+			  aRun tick.
 			  value := each asJinjaValue.
-			  value jinjaType canRepeat: value ]
+			  value jinjaType canRepeat: value in: aRun ]
 ]
 
 { #category : 'methods' }
@@ -56,6 +57,7 @@ JinjaListType >> copyOf: aValue at: aRange [
 JinjaListType >> copyOf: aValue in: aRun [
 
 	<jinjaMethod: 'copy' arguments: #(  )>
+	aRun checkSize: aValue size.
 	^ JinjaList withAll: aValue
 ]
 
@@ -64,8 +66,8 @@ JinjaListType >> from: aList popAt: anIndex in: aRun [
 
 	<jinjaMutator: 'pop' arguments: #( #( index -1 ) #/ )>
 	| index |
-	aList ifEmpty: [ JinjaIndexError signal: 'pop from empty list' ].
 	index := aRun integer: anIndex.
+	aList ifEmpty: [ JinjaIndexError signal: 'pop from empty list' ].
 	index < 0 ifTrue: [ index := index + aList size ].
 	(index between: 0 and: aList size - 1) ifFalse: [ JinjaIndexError signal: 'pop index out of range' ].
 	^ aList removeAt: index + 1

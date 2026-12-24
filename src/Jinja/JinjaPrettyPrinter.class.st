@@ -27,6 +27,13 @@ JinjaPrettyPrinter class >> maximumWidth [
 ]
 
 { #category : 'private' }
+JinjaPrettyPrinter >> elementsOf: aValue [
+
+	run checkSize: aValue size.
+	^ aValue asArray collect: [ :each | each asJinjaValue ]
+]
+
+{ #category : 'private' }
 JinjaPrettyPrinter >> is: aValue before: anotherValue [
 	"Values that can not be compared are sorted by the names of their types."
 
@@ -74,7 +81,7 @@ JinjaPrettyPrinter >> lineForDictionary: aValue [
 JinjaPrettyPrinter >> lineForElements: aValue [
 
 	| parts |
-	parts := aValue asArray collect: [ :each | self lineFor: each asJinjaValue ].
+	parts := (self elementsOf: aValue) collect: [ :each | self lineFor: each ].
 	^ aValue jinjaType brackets first asString , (', ' join: parts) , (aValue jinjaType closingFor: aValue)
 ]
 
@@ -122,7 +129,7 @@ JinjaPrettyPrinter >> sortedElementsOf: aValue [
 	"Only the elements of a set are sorted."
 
 	| elements |
-	elements := aValue asArray collect: [ :each | each asJinjaValue ].
+	elements := self elementsOf: aValue.
 	^ aValue jinjaType brackets first = ${
 		  ifTrue: [ elements sorted: [ :a :b | (self is: b before: a) not ] ]
 		  ifFalse: [ elements ]

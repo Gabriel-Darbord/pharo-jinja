@@ -19,7 +19,7 @@ JinjaMarkupType >> add: aValue with: anotherValue in: aRun [
 ]
 
 { #category : 'values' }
-JinjaMarkupType >> argument: aValue in: aRun [
+JinjaMarkupType >> argument: aValue orFail: aString in: aRun [
 	"Answer the text, escaped when it is not safe."
 
 	^ aRun escapedTextOf: aValue

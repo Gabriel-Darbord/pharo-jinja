@@ -60,6 +60,14 @@ JinjaUndefinedTest >> testDefault [
 ]
 
 { #category : 'tests' }
+JinjaUndefinedTest >> testMethodBeforeItsArguments [
+
+	self assertExpressionsFail: #( #( 'nope.find([1] + "a")' 'UndefinedError' '''nope'' is undefined' )
+		   #( '[1][5].find([1] + "a")' 'UndefinedError' 'list object has no element 5' )
+		   #( '"a".nope([1] + "a")' 'TypeError' 'can only concatenate list (not "str") to list' ) )
+]
+
+{ #category : 'tests' }
 JinjaUndefinedTest >> testStrict [
 
 	environment undefinedClass: JinjaStrictUndefined.

@@ -11,6 +11,19 @@ Class {
 	#tag : 'Binding'
 }
 
+{ #category : 'initialization' }
+JinjaFoldingRun >> reset [
+	"All constants of a template share the time and the memory, so that many of them do not take longer than one."
+
+	| end memory |
+	end := deadline.
+	memory := maximumMemory.
+	super reset.
+	end ifNil: [ ^ self ].
+	deadline := end.
+	maximumMemory := memory
+]
+
 { #category : 'elements' }
 JinjaFoldingRun >> slice: aValue from: start to: stop by: step [
 

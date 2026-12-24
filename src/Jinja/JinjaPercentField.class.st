@@ -33,19 +33,13 @@ JinjaPercentField >> formatNumber: aNumber [
 		        textOf: aNumber width: (((flags includes: $0) and: [ (flags includes: $-) not ])
 				         ifTrue: [ width ]
 				         ifFalse: [ 0 ]).
-	^ (flags includes: $-)
-		  ifTrue: [ text padRightTo: width ]
-		  ifFalse: [ text padLeftTo: width ]
+	^ self pad: text
 ]
 
 { #category : 'formatting' }
 JinjaPercentField >> formatText: aString [
 
-	| text |
-	text := precision ifNil: [ aString ] ifNotNil: [ aString first: (precision min: aString size) ].
-	^ (flags includes: $-)
-		  ifTrue: [ text padRightTo: width ]
-		  ifFalse: [ text padLeftTo: width ]
+	^ self pad: (precision ifNil: [ aString ] ifNotNil: [ aString first: (precision min: aString size) ])
 ]
 
 { #category : 'initialization' }
@@ -54,6 +48,15 @@ JinjaPercentField >> initialize [
 	super initialize.
 	flags := ''.
 	width := 0
+]
+
+{ #category : 'formatting' }
+JinjaPercentField >> pad: aString [
+	"Answer the text with spaces up to the width."
+
+	^ (flags includes: $-)
+		  ifTrue: [ aString padRightTo: width ]
+		  ifFalse: [ aString padLeftTo: width ]
 ]
 
 { #category : 'accessing' }

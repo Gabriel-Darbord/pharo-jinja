@@ -22,10 +22,10 @@ JinjaStringType >> add: aValue with: anotherValue in: aRun [
 ]
 
 { #category : 'values' }
-JinjaStringType >> argument: aValue in: aRun [
+JinjaStringType >> argument: aValue orFail: aString in: aRun [
 	"Answer the string of an argument that becomes a part of the result."
 
-	^ self plainArgument: aValue in: aRun
+	^ self string: aValue orFail: aString
 ]
 
 { #category : 'testing' }
@@ -176,7 +176,7 @@ JinjaStringType >> expandTabs: aValue to: aSize in: aRun [
 JinjaStringType >> fillArgument: aValue in: aRun [
 
 	| text |
-	text := self argument: aValue in: aRun.
+	text := self argument: aValue orFail: 'The fill character must be a unicode character, not {1}' in: aRun.
 	text size = 1 ifFalse: [ JinjaTypeError signal: 'The fill character must be exactly one character long' ].
 	^ text first
 ]
@@ -232,7 +232,7 @@ JinjaStringType >> from: aValue removePrefix: aPart in: aRun [
 	<jinjaMethod: 'removeprefix' arguments: #( prefix #/ )>
 	| string part |
 	string := self stringOf: aValue.
-	part := self plainArgument: aPart in: aRun.
+	part := self string: aPart orFail: 'removeprefix() argument must be str, not {1}'.
 	^ self result: ((JinjaText does: string have: part at: 1)
 			   ifTrue: [ string allButFirst: part size ]
 			   ifFalse: [ string ])
@@ -244,7 +244,7 @@ JinjaStringType >> from: aValue removeSuffix: aPart in: aRun [
 	<jinjaMethod: 'removesuffix' arguments: #( suffix #/ )>
 	| string part |
 	string := self stringOf: aValue.
-	part := self plainArgument: aPart in: aRun.
+	part := self string: aPart orFail: 'removesuffix() argument must be str, not {1}'.
 	^ self result: ((part size <= string size and: [ JinjaText does: string have: part at: string size - part size + 1 ])
 			   ifTrue: [ string allButLast: part size ]
 			   ifFalse: [ string ])
@@ -255,7 +255,7 @@ JinjaStringType >> in: aValue find: aPart from: start to: stop in: aRun [
 
 	<jinjaMethod: 'find' arguments: #( sub #( start nil ) #( end nil ) #/ )>
 	| part |
-	part := self plainArgument: aPart in: aRun.
+	part := self string: aPart orFailIn: 'find'.
 	^ (self
 		   in: aValue
 		   from: start
@@ -274,7 +274,7 @@ JinjaStringType >> in: aValue findLast: aPart from: start to: stop in: aRun [
 
 	<jinjaMethod: 'rfind' arguments: #( sub #( start nil ) #( end nil ) #/ )>
 	| part |
-	part := self plainArgument: aPart in: aRun.
+	part := self string: aPart orFailIn: 'rfind'.
 	^ (self
 		   in: aValue
 		   from: start
@@ -309,8 +309,7 @@ JinjaStringType >> in: aValue occurrencesOf: aPart from: start to: stop run: aRu
 
 	<jinjaMethod: 'count' arguments: #( sub #( start nil ) #( end nil ) #/ )>
 	| part |
-	aPart jinjaType isText ifFalse: [ self fail: 'count() argument 1 must be str, not {1}' with: (aPart jinjaType nameOf: aPart) ].
-	part := self plainArgument: aPart in: aRun.
+	part := self string: aPart orFailIn: 'count'.
 	^ (self
 		   in: aValue
 		   from: start
@@ -328,8 +327,8 @@ JinjaStringType >> in: aValue replace: aPart with: aReplacement limit: aCount in
 	<jinjaMethod: 'replace' arguments: #( old new #/ #( count -1 ) )>
 	| string old new indexes size next |
 	string := self stringOf: aValue.
-	old := self plainArgument: aPart in: aRun.
-	new := self argument: aReplacement in: aRun.
+	old := self string: aPart orFailIn: 'replace'.
+	new := self argument: aReplacement orFail: 'replace() argument 2 must be str, not {1}' in: aRun.
 	indexes := JinjaText indexesOf: old in: string limit: (aRun integer: aCount).
 	size := (new size - old size) * indexes size + string size.
 	aRun checkSize: size.
@@ -346,18 +345,21 @@ JinjaStringType >> in: aValue replace: aPart with: aReplacement limit: aCount in
 { #category : 'methods - changing' }
 JinjaStringType >> in: aValue tableFrom: aSource to: aTarget without: characters in: aRun [
 
-	<jinjaMethod: 'maketrans' arguments: #( x #( y nil ) #( z nil ) #/ )>
-	| table from to |
+	<jinjaMethod: 'maketrans' arguments: #( x #( y JinjaMissing ) #( z JinjaMissing ) #/ )>
+	| table from to without |
 	table := JinjaDict new.
-	aTarget ifNil: [
+	aTarget == #JinjaMissing ifTrue: [
 			aSource jinjaType isMapping ifFalse: [ JinjaTypeError signal: 'if you give only one argument to maketrans it must be a dict' ].
 			aSource keysAndValuesDo: [ :key :value | table at: (self codeOfKey: key asJinjaValue) put: value asJinjaValue ].
 			^ table ].
-	from := self plainArgument: aSource in: aRun.
-	to := self plainArgument: aTarget in: aRun.
+	to := self string: aTarget orFail: 'maketrans() argument 2 must be str, not {1}'.
+	without := characters == #JinjaMissing
+		           ifTrue: [ '' ]
+		           ifFalse: [ self string: characters orFail: 'maketrans() argument 3 must be str, not {1}' ].
+	from := self string: aSource orFail: 'first maketrans argument must be a string if there is a second argument'.
 	from size = to size ifFalse: [ JinjaValueError signal: 'the first two maketrans arguments must have equal length' ].
 	from with: to do: [ :old :new | table at: old asInteger put: new asInteger ].
-	characters ifNotNil: [ (self plainArgument: characters in: aRun) do: [ :each | table at: each asInteger put: nil ] ].
+	without do: [ :each | table at: each asInteger put: nil ].
 	^ table
 ]
 
@@ -365,6 +367,7 @@ JinjaStringType >> in: aValue tableFrom: aSource to: aTarget without: characters
 JinjaStringType >> indexIn: aValue of: aPart from: start to: stop run: aRun [
 
 	<jinjaMethod: 'index' arguments: #( sub #( start nil ) #( end nil ) #/ )>
+	self string: aPart orFailIn: 'index'.
 	^ self found: (self
 			   in: aValue
 			   find: aPart
@@ -528,6 +531,7 @@ JinjaStringType >> join: aValue with: elements in: aRun [
 
 	<jinjaMethod: 'join' arguments: #( iterable #/ )>
 	| separator parts |
+	(elements jinjaType isIterable: elements) ifFalse: [ JinjaTypeError signal: 'can only join an iterable' ].
 	separator := self stringOf: aValue.
 	parts := OrderedCollection new.
 	(aRun arrayFrom: elements) withIndexDo: [ :each :index |
@@ -546,6 +550,7 @@ JinjaStringType >> keyOf: aValue [
 JinjaStringType >> lastIndexIn: aValue of: aPart from: start to: stop run: aRun [
 
 	<jinjaMethod: 'rindex' arguments: #( sub #( start nil ) #( end nil ) #/ )>
+	self string: aPart orFailIn: 'rindex'.
 	^ self found: (self
 			   in: aValue
 			   findLast: aPart
@@ -652,15 +657,15 @@ JinjaStringType >> partition: aValue at: aSeparator in: aRun [
 	<jinjaMethod: 'partition' arguments: #( sep #/ )>
 	| string separator index |
 	string := self stringOf: aValue.
-	separator := (self separatorArgument: aSeparator in: aRun) ifNil: [ self plainArgument: nil in: aRun ].
+	separator := self separator: aSeparator orFail: 'must be str, not {1}'.
 	index := JinjaText
 		         indexOf: separator
 		         in: string
 		         from: 1
 		         to: string size.
 	^ index = 0
-		  ifTrue: [ self partsOf: aValue at: string size + 1 size: 0 ]
-		  ifFalse: [ self partsOf: aValue at: index size: separator size ]
+		  ifTrue: [ self partsOf: aValue at: string size + 1 with: '' ]
+		  ifFalse: [ self partsOf: aValue at: index with: aSeparator ]
 ]
 
 { #category : 'methods - splitting' }
@@ -669,15 +674,15 @@ JinjaStringType >> partitionBack: aValue at: aSeparator in: aRun [
 	<jinjaMethod: 'rpartition' arguments: #( sep #/ )>
 	| string separator index |
 	string := self stringOf: aValue.
-	separator := (self separatorArgument: aSeparator in: aRun) ifNil: [ self plainArgument: nil in: aRun ].
+	separator := self separator: aSeparator orFail: 'must be str, not {1}'.
 	index := JinjaText
 		         lastIndexOf: separator
 		         in: string
 		         from: 1
 		         to: string size.
 	^ index = 0
-		  ifTrue: [ self partsOf: aValue at: 1 size: 0 ]
-		  ifFalse: [ self partsOf: aValue at: index size: separator size ]
+		  ifTrue: [ self partsOf: aValue at: 1 with: '' ]
+		  ifFalse: [ self partsOf: aValue at: index with: aSeparator ]
 ]
 
 { #category : 'methods - searching' }
@@ -694,23 +699,19 @@ JinjaStringType >> partsFrom: aValue for: aString in: aRun [
 ]
 
 { #category : 'methods - splitting' }
-JinjaStringType >> partsOf: aValue at: anIndex size: aSize [
+JinjaStringType >> partsOf: aValue at: anIndex with: aSeparator [
+	"The part in the middle is the separator itself, so it stays safe for HTML when it was."
 
-	| string |
+	| string type separator |
 	string := self stringOf: aValue.
+	type := aSeparator jinjaType.
+	separator := type stringOf: aSeparator.
 	^ JinjaTuple
 		  with: (self result: (string first: anIndex - 1))
-		  with: (self result: (string copyFrom: anIndex to: anIndex + aSize - 1))
-		  with: (self result: (string allButFirst: anIndex + aSize - 1))
-]
-
-{ #category : 'values' }
-JinjaStringType >> plainArgument: aValue in: aRun [
-
-	| type |
-	type := aValue jinjaType.
-	type isText ifFalse: [ self fail: 'must be str, not {1}' with: (type nameOf: aValue) ].
-	^ type stringOf: aValue
+		  with: (type isMarkup
+				   ifTrue: [ aSeparator ]
+				   ifFalse: [ self result: separator ])
+		  with: (self result: (string allButFirst: anIndex + separator size - 1))
 ]
 
 { #category : 'values' }
@@ -742,11 +743,10 @@ JinjaStringType >> results: strings [
 ]
 
 { #category : 'values' }
-JinjaStringType >> separatorArgument: aValue in: aRun [
+JinjaStringType >> separator: aValue orFail: aString [
 
 	| text |
-	aValue ifNil: [ ^ nil ].
-	text := self plainArgument: aValue in: aRun.
+	text := self string: aValue orFail: aString.
 	text ifEmpty: [ JinjaValueError signal: 'empty separator' ].
 	^ text
 ]
@@ -755,16 +755,35 @@ JinjaStringType >> separatorArgument: aValue in: aRun [
 JinjaStringType >> split: aValue by: aSeparator limit: aCount in: aRun [
 
 	<jinjaMethod: 'split' arguments: #( #( sep nil ) #( maxsplit -1 ) )>
-	^ self results:
-		  (JinjaText split: (self stringOf: aValue) by: (self separatorArgument: aSeparator in: aRun) limit: (aRun integer: aCount))
+	| limit |
+	limit := aRun integer: aCount.
+	^ self results: (JinjaText split: (self stringOf: aValue) by: (aSeparator ifNotNil: [ self separator: aSeparator orFail: 'must be str or None, not {1}' ]) limit: limit)
 ]
 
 { #category : 'methods - splitting' }
 JinjaStringType >> splitBack: aValue by: aSeparator limit: aCount in: aRun [
 
 	<jinjaMethod: 'rsplit' arguments: #( #( sep nil ) #( maxsplit -1 ) )>
-	^ self results:
-		  (JinjaText splitBack: (self stringOf: aValue) by: (self separatorArgument: aSeparator in: aRun) limit: (aRun integer: aCount))
+	| limit |
+	limit := aRun integer: aCount.
+	^ self results: (JinjaText splitBack: (self stringOf: aValue) by: (aSeparator ifNotNil: [ self separator: aSeparator orFail: 'must be str or None, not {1}' ]) limit: limit)
+]
+
+{ #category : 'values' }
+JinjaStringType >> string: aValue orFail: aString [
+	"Answer the string of an argument. The text of the error has {1} for the type that the argument has."
+
+	| type |
+	type := aValue jinjaType.
+	type isText ifFalse: [ JinjaTypeError signal: (aString format: { (type nameOf: aValue) }) ].
+	^ type stringOf: aValue
+]
+
+{ #category : 'values' }
+JinjaStringType >> string: aValue orFailIn: aName [
+	"The same, for the first argument of a method that has several."
+
+	^ self string: aValue orFail: aName , '() argument 1 must be str, not {1}'
 ]
 
 { #category : 'values' }
@@ -789,9 +808,11 @@ JinjaStringType >> strip: aValue of: characters in: aRun [
 { #category : 'methods - changing' }
 JinjaStringType >> strip: aValue of: characters left: isLeft right: isRight in: aRun [
 
+	| name |
+	name := isRight ifFalse: [ 'lstrip' ] ifTrue: [ isLeft ifTrue: [ 'strip' ] ifFalse: [ 'rstrip' ] ].
 	^ self result: (JinjaText
 			   strip: (self stringOf: aValue)
-			   of: (characters ifNotNil: [ self plainArgument: characters in: aRun ])
+			   of: (characters ifNotNil: [ self string: characters orFail: name , ' arg must be None or str' ])
 			   left: isLeft
 			   right: isRight)
 ]
@@ -844,11 +865,16 @@ JinjaStringType >> titlecase: aValue in: aRun [
 JinjaStringType >> translate: aValue with: aTable in: aRun [
 
 	<jinjaMethod: 'translate' arguments: #( table #/ )>
+	| type string |
+	type := aTable jinjaType.
+	string := self stringOf: aValue.
+	(string isEmpty or: [ type isText or: [ type isIndexed: aTable ] ]) ifFalse: [
+		self fail: '{1} object is not subscriptable' with: (type nameOf: aTable) ].
 	^ self result: (String streamContents: [ :stream |
-				   (self stringOf: aValue) do: [ :each |
+				   string do: [ :each |
 						   | found |
 						   aRun checkPositionOf: stream.
-						   found := aTable jinjaType at: each asInteger of: aTable in: aRun.
+						   found := type at: each asInteger of: aTable in: aRun.
 						   found == JinjaMissing
 							   ifTrue: [ stream nextPut: each ]
 							   ifFalse: [ found ifNotNil: [ stream nextPutAll: (self translation: found in: aRun) ] ] ] ])

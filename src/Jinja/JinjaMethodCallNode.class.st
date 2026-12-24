@@ -39,6 +39,16 @@ JinjaMethodCallNode >> bindIn: aScope [
 	
 ]
 
+{ #category : 'private' }
+JinjaMethodCallNode >> functionIn: aFrame [
+	"Answer the value that has the method. One without a value fails already here, as in Python, and not after its arguments."
+
+	| value |
+	value := node valueIn: aFrame.
+	value jinjaType isUndefined ifTrue: [ aFrame run attribute: name of: value ].
+	^ value
+]
+
 { #category : 'accessing' }
 JinjaMethodCallNode >> name [
 

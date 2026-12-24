@@ -15,6 +15,23 @@ JinjaItemsView >> elementFor: aKey [
 	^ JinjaTuple with: aKey with: (dictionary jinjaType in: dictionary at: aKey ifAbsent: [ JinjaMissing ])
 ]
 
+{ #category : 'template' }
+JinjaItemsView >> includes: aValue in: aRun [
+	"Only a tuple of two can be in me. I look for the first, and compare the second."
+
+	| found |
+	(aValue jinjaType isTuple and: [ aValue size = 2 ]) ifFalse: [ ^ false ].
+	found := dictionary jinjaType in: dictionary at: aValue first ifAbsent: [ ^ false ].
+	^ aRun is: found sameAs: aValue second
+]
+
+{ #category : 'methods' }
+JinjaItemsView >> isDisjointFrom: anObject in: aRun [
+
+	<jinjaMethod: 'isdisjoint' arguments: #( other #/ )>
+	^ self is: anObject disjointIn: aRun
+]
+
 { #category : 'accessing' }
 JinjaItemsView >> pythonName [
 

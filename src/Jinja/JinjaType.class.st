@@ -121,10 +121,17 @@ JinjaType >> canFold [
 ]
 
 { #category : 'testing' }
-JinjaType >> canRepeat: aValue [
-	"Answer whether the value holds nothing but what is constant, so that it can be made again for each rendering."
+JinjaType >> canFold: aValue in: aRun [
+	"Answer whether the value never changes, so that all renderings can share it."
 
 	^ self canFold
+]
+
+{ #category : 'testing' }
+JinjaType >> canRepeat: aValue in: aRun [
+	"Answer whether the value holds nothing but what is constant, so that it can be made again for each rendering."
+
+	^ self canFold: aValue in: aRun
 ]
 
 { #category : 'printing' }

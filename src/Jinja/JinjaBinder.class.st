@@ -142,9 +142,10 @@ JinjaBinder >> hasKnownExtends [
 
 { #category : 'computing' }
 JinjaBinder >> isTrue: aConstantNode [
+	"The constant has been computed before, so this takes no longer than that did, and gets a time of its own."
 
 	| frame |
-	frame := self foldingFrameEscaping: false.
+	frame := self newFoldingFrame.
 	^ frame run isTrue: (aConstantNode valueIn: frame)
 ]
 
@@ -159,7 +160,7 @@ JinjaBinder >> neededNames [
 JinjaBinder >> newFoldingFrame [
 
 	| run |
-	run := JinjaFoldingRun in: environment limits: JinjaLimits forConstants.
+	run := JinjaFoldingRun in: environment limits: environment limits forConstants.
 	run context: (JinjaContext
 			 in: run
 			 name: self templateName

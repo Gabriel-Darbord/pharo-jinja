@@ -206,6 +206,7 @@ class Grammar:
             lambda: f"{e('int')}|abs",
             lambda: f"{self.base('str', depth)}.{self.pick('count', 'find', 'rfind')}({self.pick(self.quoted('a'), self.quoted(' '), e('str'))})",
             lambda: f"{self.base('mixed', depth)}.{self.pick('count', 'index')}({self.expression('int', 0)})",
+            lambda: f"range(1, 9, 2).{self.pick('count', 'index')}({self.expression('int', 0)})",
             lambda: self.either("int", depth),
             lambda: self.either("int", depth),
             lambda: self.leaf("int"),
@@ -239,6 +240,7 @@ class Grammar:
             lambda: f"({e('int')} is {self.pick('', 'not ')}{self.pick('odd', 'even', 'divisibleby 3', 'divisibleby(%s)' % self.expression('int', 0))})",
             lambda: f"{self.base('str', depth)}.{self.pick('startswith', 'endswith')}({self.pick(self.quoted('a'), self.expression('str', 0), '(%s, %s)' % (self.quoted('a'), self.quoted('b')))})",
             lambda: f"{self.base('str', depth)}.{self.pick('isdigit', 'isalpha', 'isupper', 'islower', 'isspace', 'istitle', 'isalnum', 'isnumeric', 'isdecimal', 'isidentifier', 'isprintable', 'isascii')}()",
+            lambda: f"{self.base('dict', depth)}.{self.pick('keys', 'items')}().isdisjoint({e(self.pick('strs', 'dict', 'mixed'))})",
             lambda: self.leaf("bool"),
         ])()
 
@@ -285,6 +287,7 @@ class Grammar:
             lambda: f"{self.base('str', depth)}.{self.pick('zfill', 'center', 'ljust', 'rjust')}({rng.randint(0, 20)})",
             lambda: f"{self.base('str', depth)}.{self.pick('removeprefix', 'removesuffix')}({self.quoted(self.pick('a', 'T', '.'))})",
             lambda: f"{self.base('str', 0)}.join({e('strs')})",
+            lambda: f"{self.base('str', depth)}.translate({self.pick('{97: 98, 32: none}', '{101: %s}' % few('str'), '%s.maketrans(%s, %s, %s)' % tuple(map(self.quoted, ('', 'ae', 'ea', ' '))))})",
             lambda: self.either("str", depth),
             lambda: self.either("str", depth),
             lambda: self.leaf("str"),
@@ -451,7 +454,7 @@ class Grammar:
             return self.text() + self.output(self.expression("any", 3))
         return self.text() + self.rng.choice([
             self.if_, self.if_, self.for_, self.for_, self.for_, self.set_, self.set_, self.set_block, self.with_, self.macro, self.call, self.filter,
-            self.comment, self.raw, self.autoescape, self.namespace, self.do, self.recursive, self.cycler, self.joiner, self.include,
+            self.comment, self.raw, self.autoescape, self.namespace, self.do, self.change, self.recursive, self.cycler, self.joiner, self.include,
         ])(depth - 1) + self.text()
 
     def new_name(self):
@@ -560,6 +563,17 @@ class Grammar:
 
     def do(self, depth):
         return self.tag("set grown = []") + self.tag(f"do grown.{self.pick('append', 'extend')}({self.expression('strs', 1)})") + self.tag(f"do grown.insert(0, {self.expression('any', 1)})") + self.output("grown") + self.output(self.pick("grown.pop()", "grown|length", "grown.reverse()", "grown.sort()"))
+
+    def change(self, depth):
+        key = lambda: self.expression(self.pick("str", "int", "any"), 0)
+        change = lambda: self.output(self.rng.choice([
+            lambda: f"changed.setdefault({key()}{self.pick('', ', ' + self.expression('any', 0))})",
+            lambda: f"changed.pop({key()}{self.pick('', ', ' + self.expression('any', 0))})",
+            lambda: "changed.popitem()",
+            lambda: f"changed.update({self.expression('dict', 0)}{self.pick('', ', a=1')})",
+            lambda: "changed.clear()",
+        ])())
+        return self.tag(f"set changed = dict({self.expression('dict', 1)})") + change() + self.pick("", change()) + self.output("changed")
 
     def cycler(self, depth):
         return self.tag("set c = cycler('odd', 'even')") + self.output("c.next()") + self.output("c.current") + self.output("c.next()") + self.tag("do c.reset()") + self.output("c.next()")

@@ -39,13 +39,12 @@ JinjaOutputNode >> isBlank [
 JinjaOutputNode >> joined: parts [
 	"Answer the parts with the texts that follow each other made into one."
 
-	| result |
-	result := OrderedCollection new.
-	parts do: [ :each |
-			result add: ((result isNotEmpty and: [ each isData and: [ result last isData ] ])
-					 ifTrue: [ result removeLast followedBy: each ]
-					 ifFalse: [ each ]) ].
-	^ result asArray
+	^ (parts piecesCutWhere: [ :a :b | (a isData and: [ b isData ]) not ])
+		  collect: [ :each |
+				  each size = 1
+					  ifTrue: [ each first ]
+					  ifFalse: [ each first followedByAll: each allButFirst ] ]
+		  as: Array
 ]
 
 { #category : 'accessing' }

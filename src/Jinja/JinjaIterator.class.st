@@ -37,14 +37,6 @@ JinjaIterator >> next [
 	self subclassResponsibility
 ]
 
-{ #category : 'enumerating' }
-JinjaIterator >> nextThat: aBlock [
-	"Answer the next element for which the block is true, or JinjaMissing."
-
-	self do: [ :each | (aBlock value: each) ifTrue: [ ^ each ] ].
-	^ JinjaMissing
-]
-
 { #category : 'accessing' }
 JinjaIterator >> pythonName [
 

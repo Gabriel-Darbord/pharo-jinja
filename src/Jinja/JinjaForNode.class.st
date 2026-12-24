@@ -147,7 +147,7 @@ JinjaForNode >> iteratorOver: values from: aFrame [
 			  source ifNil: [
 					  source := run iteratorOf: values.
 					  frame loadAll: testRoutine loads ].
-			  source nextThat: [ :each |
+			  run nextOf: source that: [ :each |
 					  testTarget store: each in: frame.
 					  run isTrue: (test valueIn: frame) ] ]
 ]

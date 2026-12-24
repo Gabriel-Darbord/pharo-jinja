@@ -19,9 +19,12 @@ JinjaDataNode >> bindIn: aScope [
 ]
 
 { #category : 'binding' }
-JinjaDataNode >> followedBy: aDataNode [
+JinjaDataNode >> followedByAll: nodes [
+	"Answer one node with my text and the texts of the others."
 
-	^ (self class at: self) text: text , aDataNode text
+	^ (self class at: self) text: (String streamContents: [ :stream |
+				   stream nextPutAll: text.
+				   nodes do: [ :each | stream nextPutAll: each text ] ])
 ]
 
 { #category : 'testing' }

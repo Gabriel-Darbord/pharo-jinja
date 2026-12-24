@@ -179,7 +179,7 @@ JinjaFilters >> chooseFrom: aValue with: arguments keywords: keywords byAttribut
 			  block := attributeBoolean
 				           ifTrue: [ self attributeTestWith: arguments keywords: keywords ]
 				           ifFalse: [ self testWith: arguments keywords: keywords ].
-			  [ :iterator | JinjaGenerator on: [ iterator nextThat: [ :each | (run isTrue: (block value: each)) = aBoolean ] ] ] ]
+			  [ :iterator | JinjaGenerator on: [ run nextOf: iterator that: [ :each | (run isTrue: (block value: each)) = aBoolean ] ] ] ]
 ]
 
 { #category : 'private' }
@@ -933,7 +933,7 @@ JinjaFilters >> uniqueIn: aValue caseSensitive: aBoolean attribute: anAttribute 
 			  seen := JinjaDict new.
 			  iterator := run iteratorOf: aValue.
 			  JinjaGenerator on: [
-					  iterator nextThat: [ :each |
+					  run nextOf: iterator that: [ :each |
 							  | key isNew |
 							  key := path valueFor: each.
 							  isNew := (seen includesKey: key) not.

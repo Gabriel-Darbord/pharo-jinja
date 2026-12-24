@@ -48,7 +48,7 @@ template a dictionary when this matters.
 
 | Limit | At first | What it bounds |
 | --- | ---: | --- |
-| `duration` | 10 seconds | the time of one rendering |
+| `duration` | 10 seconds | the time of one rendering, and of the constants while a template is prepared |
 | `maximumMemory` | 500 million bytes | how much the image grows meanwhile |
 | `maximumSize` | 10 million | the characters of the output, and the size of each value |
 | `maximumRange` | 100,000 | the length of a `range` |
@@ -68,6 +68,24 @@ large is refused before it is made. Other processes of the image count for the m
 too, so raise `maximumMemory` when they need much.
 
 The limits do not cover your own filters, functions and objects.
+
+### While a template is prepared
+
+`templateFromString:` computes the constant parts of a template, such as `{{ "x" * 5 }}`.
+All of them together have the limits of the environment, and at most one second. What is
+over a limit then is left for the rendering, so preparing a template never signals a
+`JinjaLimitError`. The rest of the work is reading the source, and takes time in proportion to its length.
+Check the length of a source that comes from the web.
+
+### Between two looks at the time
+
+One operation on one long text, such as `urlize` or `pprint`, runs to its end before the
+time is looked at again. With a text of 10 million characters this can take some
+seconds. Lower `maximumSize` when this is too long for you.
+
+A tuple that is the key of a dictionary, or an element of a set, has at most one million
+characters and elements, with those of the tuples inside of it. A larger one is a
+`JinjaLimitError`.
 
 ## Escaping for HTML
 

@@ -41,6 +41,13 @@ JinjaDictView >> equals: aValue in: aRun [
 	^ true
 ]
 
+{ #category : 'template' }
+JinjaDictView >> is: anObject disjointIn: aRun [
+	"Answer whether no element is in both."
+
+	^ (aRun nextOf: (aRun iteratorOf: anObject) that: [ :each | self includes: each in: aRun ]) == JinjaMissing
+]
+
 { #category : 'testing' }
 JinjaDictView >> isIterable [
 
@@ -71,6 +78,13 @@ JinjaDictView >> iteratorIn: aRun [
 			  key == JinjaMissing
 				  ifTrue: [ key ]
 				  ifFalse: [ self elementFor: key ] ]
+]
+
+{ #category : 'template' }
+JinjaDictView >> perform: aMember of: aReceiver arguments: arguments in: aFrame [
+	"My method goes over a value of the template, so it needs the rendering too."
+
+	^ self perform: aMember selector withArguments: (arguments copyWith: aFrame run)
 ]
 
 { #category : 'template' }

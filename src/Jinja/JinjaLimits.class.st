@@ -35,17 +35,6 @@ Class {
 	#tag : 'Running'
 }
 
-{ #category : 'instance creation' }
-JinjaLimits class >> forConstants [
-	"Answer the limits for what is computed while a template is prepared. What needs more is left for the rendering."
-
-	^ self new
-		  duration: 1 second;
-		  maximumSize: 10000;
-		  maximumDigits: 1000;
-		  yourself
-]
-
 { #category : 'accessing' }
 JinjaLimits >> duration [
 
@@ -56,6 +45,17 @@ JinjaLimits >> duration [
 JinjaLimits >> duration: anObject [
 
 	duration := anObject
+]
+
+{ #category : 'converting' }
+JinjaLimits >> forConstants [
+	"Answer the limits for what is computed while a template is prepared, all constants together. What needs more is left for the rendering."
+
+	^ self copy
+		  duration: (duration min: 1 second);
+		  maximumSize: (maximumSize min: 10000);
+		  maximumDigits: (maximumDigits min: 1000);
+		  yourself
 ]
 
 { #category : 'initialization' }

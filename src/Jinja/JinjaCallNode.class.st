@@ -55,6 +55,13 @@ JinjaCallNode >> call: aFunction with: values keywords: named in: aFrame [
 	^ value
 ]
 
+{ #category : 'private' }
+JinjaCallNode >> functionIn: aFrame [
+	"Answer the value of my node, which I look at before my arguments."
+
+	^ node valueIn: aFrame
+]
+
 { #category : 'testing' }
 JinjaCallNode >> isCall [
 
@@ -85,7 +92,7 @@ JinjaCallNode >> seesLoop [
 JinjaCallNode >> valueIn: aFrame [
 
 	| value values |
-	value := node valueIn: aFrame.
+	value := self functionIn: aFrame.
 	values := self argumentsIn: aFrame.
 	^ self
 		  apply: value
@@ -99,7 +106,7 @@ JinjaCallNode >> valueIn: aFrame caller: aMacro [
 	"Call something for a `call` block, whose body is the macro."
 
 	| value values named |
-	value := node valueIn: aFrame.
+	value := self functionIn: aFrame.
 	values := self argumentsIn: aFrame.
 	named := self keywordsIn: aFrame.
 	(named anySatisfy: [ :each | each key = 'caller' ]) ifTrue: [

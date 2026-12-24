@@ -24,9 +24,24 @@ JinjaTupleType >> brackets [
 ]
 
 { #category : 'testing' }
-JinjaTupleType >> canFold [
+JinjaTupleType >> canFold: aValue in: aRun [
+	"A tuple can hold a list, which a template can change."
 
-	^ true
+	^ aValue allSatisfy: [ :each |
+			  | value |
+			  aRun tick.
+			  value := each asJinjaValue.
+			  value jinjaType canFold: value in: aRun ]
+]
+
+{ #category : 'testing' }
+JinjaTupleType >> canRepeat: aValue in: aRun [
+
+	^ aValue allSatisfy: [ :each |
+			  | value |
+			  aRun tick.
+			  value := each asJinjaValue.
+			  value jinjaType canRepeat: value in: aRun ]
 ]
 
 { #category : 'printing' }
@@ -44,6 +59,12 @@ JinjaTupleType >> copyOf: aValue at: aRange [
 	tuple := JinjaTuple new: aRange size.
 	1 to: aRange size do: [ :each | tuple at: each put: (aValue at: (aRange at: each) + 1) ].
 	^ tuple
+]
+
+{ #category : 'private' }
+JinjaTupleType >> failIndexOf: anElement in: aRun [
+
+	JinjaValueError signal: 'tuple.index(x): x not in tuple'
 ]
 
 { #category : 'testing' }
@@ -67,7 +88,7 @@ JinjaTupleType >> isTuple [
 { #category : 'values' }
 JinjaTupleType >> keyOf: aValue [
 
-	^ aValue collect: [ :each | each asJinjaValue jinjaType keyOf: each asJinjaValue ]
+	^ JinjaKeyMaker new keyOf: aValue
 ]
 
 { #category : 'accessing' }

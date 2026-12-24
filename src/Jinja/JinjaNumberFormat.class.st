@@ -165,10 +165,7 @@ JinjaNumberFormat >> prefix [
 JinjaNumberFormat >> shortTextOf: aFloat digits: anInteger [
 
 	| text |
-	type ifNil: [ ^ precision ifNil: [ JinjaFloats print: aFloat ] ifNotNil: [ JinjaFloats short: aFloat digits: anInteger ] ].
-	text := type asLowercase = $e
-		        ifTrue: [ JinjaFloats exponential: aFloat digits: anInteger ]
-		        ifFalse: [ JinjaFloats general: aFloat digits: anInteger keepZeros: isAlternate ].
+	text := self textOf: aFloat digits: anInteger.
 	^ (isAlternate and: [ (text includes: $.) not and: [ aFloat isInfinite not and: [ aFloat isNaN not ] ] ])
 		  ifTrue: [
 				  String streamContents: [ :stream |
@@ -187,10 +184,23 @@ JinjaNumberFormat >> sign: aCharacter [
 JinjaNumberFormat >> signOf: aNumber digits: aString [
 
 	((JinjaFloats isNegative: aNumber) and: [
-		 isPositiveZero not or: [ aString anySatisfy: [ :each | each isLetter or: [ each between: $1 and: $9 ] ] ] ]) ifTrue: [ ^ '-' ].
+		 isPositiveZero not or: [ aNumber isInfinite or: [ aString anySatisfy: [ :each | each between: $1 and: $9 ] ] ] ]) ifTrue: [
+		^ '-' ].
 	^ sign = $-
 		  ifTrue: [ '' ]
 		  ifFalse: [ sign asString ]
+]
+
+{ #category : 'private' }
+JinjaNumberFormat >> textOf: aFloat digits: anInteger [
+
+	type ifNil: [
+		^ precision
+			  ifNil: [ JinjaFloats print: aFloat ]
+			  ifNotNil: [ JinjaFloats short: aFloat digits: anInteger keepZeros: isAlternate ] ].
+	^ type asLowercase = $e
+		  ifTrue: [ JinjaFloats exponential: aFloat digits: anInteger ]
+		  ifFalse: [ JinjaFloats general: aFloat digits: anInteger keepZeros: isAlternate ]
 ]
 
 { #category : 'formatting' }

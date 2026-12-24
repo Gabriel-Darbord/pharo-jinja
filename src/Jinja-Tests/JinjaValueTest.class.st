@@ -19,6 +19,19 @@ JinjaValueTest >> testComparisonNamesTheTypesInTheirOrder [
 ]
 
 { #category : 'tests' }
+JinjaValueTest >> testConstantsAreNotSharedByRenderings [
+	"A template can change a list that is inside of a constant tuple. The next rendering must not see it."
+
+	{
+		('{% set x = ([1], 2) %}{% set _ = x[0].append(3) %}{{ x }}' -> '([1, 3], 2)').
+		('{% set x = ([1], 2) * 1 %}{% set _ = x[0].append(3) %}{{ x }}' -> '([1, 3], 2)').
+		('{% set x = (({"a": 1},),) %}{% set _ = x[0][0].update(b=2) %}{{ x }}' -> '(({''a'': 1, ''b'': 2},),)') } do: [ :each |
+			| template |
+			template := environment templateFromString: each key.
+			2 timesRepeat: [ self assert: template render equals: each value ] ]
+]
+
+{ #category : 'tests' }
 JinjaValueTest >> testDictionaryIsMadeAfterItsValues [
 
 	self

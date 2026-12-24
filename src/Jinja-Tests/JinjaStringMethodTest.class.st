@@ -10,6 +10,18 @@ Class {
 }
 
 { #category : 'tests' }
+JinjaStringMethodTest >> testArgumentsThatAreNoStrings [
+
+	self assertExpressionsFail: #( #( '"a".find(1)' 'TypeError' 'find() argument 1 must be str, not int' )
+		   #( '"a".rindex(1)' 'TypeError' 'rindex() argument 1 must be str, not int' )
+		   #( '"a".replace("a", 1)' 'TypeError' 'replace() argument 2 must be str, not int' )
+		   #( '"a".removeprefix(1)' 'TypeError' 'removeprefix() argument must be str, not int' )
+		   #( '"a".lstrip(1)' 'TypeError' 'lstrip arg must be None or str' )
+		   #( '"a".split(1)' 'TypeError' 'must be str or None, not int' ) #( '"a".partition(none)' 'TypeError' 'must be str, not NoneType' )
+		   #( '"a".join(1)' 'TypeError' 'can only join an iterable' ) #( '"a".center(5, 1)' 'TypeError' 'The fill character must be a unicode character, not int' ) )
+]
+
+{ #category : 'tests' }
 JinjaStringMethodTest >> testCase [
 
 	self assertExpressions:
@@ -59,6 +71,13 @@ JinjaStringMethodTest >> testReplaceAndJoin [
 ]
 
 { #category : 'tests' }
+JinjaStringMethodTest >> testSeparatorStaysSafe [
+
+	self assertExpressions:
+		#( '"a<b".partition("<" | safe)' '(''a'', Markup(''<''), ''b'')' '"a<b".rpartition("<" | safe)' '(''a'', Markup(''<''), ''b'')' )
+]
+
+{ #category : 'tests' }
 JinjaStringMethodTest >> testSplit [
 
 	self assertExpressions:
@@ -86,4 +105,15 @@ JinjaStringMethodTest >> testStrip [
 	self assertExpressions:
 		#( '"xxabcxx".strip("x")' 'abc' '"  a ".lstrip()' 'a ' '"  a ".rstrip()' '  a' '"unhappy".removeprefix("un")'
 		   'happy' '"file.txt".removesuffix(".txt")' 'file' )
+]
+
+{ #category : 'tests' }
+JinjaStringMethodTest >> testTranslate [
+
+	self assertExpressions:
+		#( '"abc".translate({97: "xy", 98: none, 99: 100})' 'xyd' '"abc".translate("abc".maketrans("ab", "ba", "c"))'
+		   'ba' '"".translate(5)' '' '"".maketrans({"a": 5})' '{97: 5}' ).
+	self assertExpressionsFail: #( #( '"a".translate(5)' 'TypeError' '''int'' object is not subscriptable' )
+		   #( '"".maketrans("a", "")' 'ValueError' 'the first two maketrans arguments must have equal length' )
+		   #( '"".split("", "a")' 'TypeError' '''str'' object cannot be interpreted as an integer' ) )
 ]

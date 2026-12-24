@@ -22,10 +22,12 @@ JinjaMappingType >> at: aKey of: aValue in: aRun [
 ]
 
 { #category : 'testing' }
-JinjaMappingType >> canRepeat: aValue [
+JinjaMappingType >> canRepeat: aValue in: aRun [
 
 	aValue keysAndValuesDo: [ :key :value |
-		(key asJinjaValue jinjaType canFold and: [ value asJinjaValue jinjaType canRepeat: value asJinjaValue ]) ifFalse: [ ^ false ] ].
+			aRun tick.
+			((key asJinjaValue jinjaType canFold: key asJinjaValue in: aRun) and: [
+				 value asJinjaValue jinjaType canRepeat: value asJinjaValue in: aRun ]) ifFalse: [ ^ false ] ].
 	^ true
 ]
 
@@ -53,7 +55,9 @@ JinjaMappingType >> dictionary: aValue fromKeys: keys value: anotherValue in: aR
 	<jinjaMethod: 'fromkeys' arguments: #( iterable #( value nil ) #/ )>
 	| copy |
 	copy := JinjaDict new.
-	(aRun arrayFrom: keys) do: [ :each | copy at: each put: anotherValue ].
+	(aRun arrayFrom: keys) do: [ :each |
+			aRun tick.
+			copy at: each put: anotherValue ].
 	^ copy
 ]
 
@@ -173,7 +177,9 @@ JinjaMappingType >> name [
 JinjaMappingType >> of: aDictionary at: aKey setDefault: aValue in: aRun [
 
 	<jinjaMutator: 'setdefault' arguments: #( key #( default nil ) #/ )>
-	^ aDictionary at: aKey ifAbsentPut: aValue
+	^ aDictionary at: aKey ifAbsent: [
+			  aDictionary at: aKey put: aValue.
+			  aValue ]
 ]
 
 { #category : 'methods' }
@@ -185,11 +191,15 @@ JinjaMappingType >> of: aValue get: aKey default: anotherValue in: aRun [
 
 { #category : 'methods' }
 JinjaMappingType >> of: aDictionary pop: aKey default: aValue in: aRun [
+	"Python does not look for the key in an empty dictionary, so there any value can be asked for."
 
 	<jinjaMutator: 'pop' arguments: #( key #( default JinjaMissing ) #/ )>
-	^ aDictionary removeKey: aKey ifAbsent: [
-			  aValue == #JinjaMissing ifTrue: [ JinjaKeyError signal: (aRun printOf: aKey) ].
-			  aValue ]
+	| missing |
+	missing := [
+		           aValue == #JinjaMissing ifTrue: [ JinjaKeyError signal: (aRun printOf: aKey) ].
+		           aValue ].
+	aDictionary isEmpty ifTrue: [ ^ missing value ].
+	^ aDictionary removeKey: aKey ifAbsent: missing
 ]
 
 { #category : 'private' }
@@ -206,7 +216,7 @@ JinjaMappingType >> popItemOf: aDictionary in: aRun [
 
 	<jinjaMutator: 'popitem' arguments: #(  )>
 	| last |
-	aDictionary ifEmpty: [ JinjaKeyError signal: 'popitem(): dictionary is empty' ].
+	aDictionary isEmpty ifTrue: [ JinjaKeyError signal: (JinjaText quote: 'popitem(): dictionary is empty') ].
 	last := aDictionary associations last.
 	aDictionary removeKey: last key ifAbsent: [ ].
 	^ JinjaTuple with: last key with: last value
@@ -252,6 +262,10 @@ JinjaMappingType >> sizeOf: aValue in: aRun [
 JinjaMappingType >> slice: aValue from: start to: stop by: step in: aRun [
 	"Python looks for a key that is the slice."
 
+	{
+		start.
+		stop.
+		step } do: [ :each | each jinjaType keyOf: each ].
 	JinjaKeyError signal: (aRun printOf: (JinjaSlice from: start to: stop by: step))
 ]
 
