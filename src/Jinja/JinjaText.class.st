@@ -1,12 +1,10 @@
 "
-I know how Python looks at characters and strings, where that differs from Pharo: what a space or an identifier is, and how a string is written in source.
+I know how Python looks at characters and strings, where that differs from Pharo: what a space or an identifier is, and how a string is written in source. All my messages are on the class side.
 
 ```smalltalk
-JinjaText quote: 'it''s'. """"it's"" with double quotes, as Python prints it""
-JinjaText unescape: 'a\tb'.
+JinjaText quote: 'it is'. ""'''it is'''""
+JinjaText quote: 'it''s'. ""'""""it''s""""'""
 ```
-
-All my messages are on the class side.
 "
 Class {
 	#name : 'JinjaText',
@@ -30,6 +28,22 @@ JinjaText class >> asciiOf: aString [
 						  ifFalse: [ self escape: each on: stream ] ] ]
 ]
 
+{ #category : 'searching' }
+JinjaText class >> bordersOf: aPart from: origin by: aStep [
+	"Answer for each beginning of the part how much of its own beginning it ends with. This is where the search goes on after a character that is different."
+
+	| borders matched |
+	borders := Array new: aPart size withAll: 0.
+	matched := 0.
+	2 to: aPart size do: [ :index |
+			| character |
+			character := aPart at: index * aStep + origin.
+			[ matched > 0 and: [ (aPart at: (matched + 1) * aStep + origin) ~= character ] ] whileTrue: [ matched := borders at: matched ].
+			(aPart at: (matched + 1) * aStep + origin) = character ifTrue: [ matched := matched + 1 ].
+			borders at: index put: matched ].
+	^ borders
+]
+
 { #category : 'quoting' }
 JinjaText class >> characterFrom: input size: aSize name: aString [
 
@@ -37,7 +51,7 @@ JinjaText class >> characterFrom: input size: aSize name: aString [
 	code := 0.
 	aSize timesRepeat: [
 			(input atEnd or: [ (input peek asInteger < 128 and: [ input peek digitValue between: 0 and: 15 ]) not ]) ifTrue: [
-				self error: 'truncated ' , aString , ' escape' ].
+				self error: (String streamContents: [ :stream | stream << 'truncated ' << aString << ' escape' ]) ].
 			code := code * 16 + input next digitValue ].
 	code > 16r10FFFF ifTrue: [ self error: 'illegal Unicode character' ].
 	^ code asCharacter
@@ -99,7 +113,7 @@ JinjaText class >> escapeCharacter: aCharacter [
 	^ aCharacter asString
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaText class >> expandTabs: aString to: aSize [
 
 	| column |
@@ -118,7 +132,7 @@ JinjaText class >> expandTabs: aString to: aSize [
 									            ifFalse: [ column + 1 ] ] ] ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaText class >> from: aString cut: aStart to: aStop [
 	"Answer the string without the parts between the two marks."
 
@@ -156,7 +170,9 @@ JinjaText class >> hiddenNames [
 
 	^ HiddenNames ifNil: [
 			  HiddenNames := ('class delattr dir doc eq format ge getattribute getstate gt hash init init_subclass le lt ne new reduce reduce_ex repr setattr sizeof str subclasshook abs add and bool call ceil class_getitem contains delitem dict divmod float floor floordiv get getformat getitem getnewargs globals html iadd iand imul index int invert ior isub iter ixor len lshift mod module mul neg next or pos pow radd rand rdivmod reversed rfloordiv rlshift rmod rmul ror round rpow rrshift rshift rsub rtruediv rxor self setitem slots sub truediv trunc weakref xor'
-				                  substrings: ' ') collect: [ :each | '__' , each , '__' ] as: Set ]
+				                  substrings: ' ')
+				                 collect: [ :each | String streamContents: [ :stream | stream << '__' << each << '__' ] ]
+				                 as: Set ]
 ]
 
 { #category : 'searching' }
@@ -168,6 +184,13 @@ JinjaText class >> indexOf: aPart in: aString from: start to: stop [
 			^ start <= (stop + 1)
 				  ifTrue: [ start ]
 				  ifFalse: [ 0 ] ].
+	(self isLong: aPart in: stop - start) ifTrue: [
+			^ self
+				  search: aPart
+				  in: aString
+				  from: start
+				  to: stop
+				  by: 1 ].
 	index := aPart size = 1
 		         ifTrue: [ aString indexOf: aPart first startingAt: start ifAbsent: [ 0 ] ]
 		         ifFalse: [ aString findString: aPart startingAt: start ].
@@ -230,6 +253,13 @@ JinjaText class >> isLineEnd: aCharacter [
 	^ (code between: 10 and: 13) or: [ (code between: 28 and: 30) or: [ code = 133 or: [ code = 8232 or: [ code = 8233 ] ] ] ]
 ]
 
+{ #category : 'searching' }
+JinjaText class >> isLong: aPart in: aSize [
+	"Answer whether comparing the part at each place could hold up the image: the primitive of a string does that, and nothing can stop it."
+
+	^ aPart size > 1 and: [ aPart size * aSize > 10000000 ]
+]
+
 { #category : 'testing' }
 JinjaText class >> isNamePart: aCharacter [
 	"Answer whether the character can be in the name of a variable. Python takes some there that are no letters."
@@ -267,6 +297,13 @@ JinjaText class >> isWord: aCharacter [
 JinjaText class >> lastIndexOf: aPart in: aString from: start to: stop [
 	"Answer where the part last begins, or 0. All of it must be between the two indexes."
 
+	(self isLong: aPart in: stop - start) ifTrue: [
+			^ self
+				  search: aPart
+				  in: aString
+				  from: stop
+				  to: start
+				  by: -1 ].
 	stop - aPart size + 1 to: start by: -1 do: [ :index | (self does: aString have: aPart at: index) ifTrue: [ ^ index ] ].
 	^ 0
 ]
@@ -358,6 +395,29 @@ JinjaText class >> quote: aString on: aStream [
 	aStream nextPut: quote
 ]
 
+{ #category : 'searching' }
+JinjaText class >> search: aPart in: aString from: start to: stop by: aStep [
+	"Answer where the part begins, or 0, and look at each character of the string once (Knuth, Morris and Pratt). A step of -1 goes from the end to the beginning."
+
+	| size origin borders matched |
+	size := aPart size.
+	origin := aStep = 1
+		          ifTrue: [ 0 ]
+		          ifFalse: [ size + 1 ].
+	borders := self bordersOf: aPart from: origin by: aStep.
+	matched := 0.
+	start to: stop by: aStep do: [ :index |
+			| character |
+			character := aString at: index.
+			[ matched > 0 and: [ (aPart at: (matched + 1) * aStep + origin) ~= character ] ] whileTrue: [ matched := borders at: matched ].
+			(aPart at: (matched + 1) * aStep + origin) = character ifTrue: [ matched := matched + 1 ].
+			matched = size ifTrue: [
+					^ aStep = 1
+						  ifTrue: [ index - size + 1 ]
+						  ifFalse: [ index ] ] ].
+	^ 0
+]
+
 { #category : 'splitting' }
 JinjaText class >> split: aString by: aSeparatorOrNil limit: anInteger [
 	"Answer the parts, as Python's str.split() does. A negative limit is none."
@@ -433,7 +493,7 @@ JinjaText class >> splitWordsBack: aString limit: anInteger [
 	^ parts asArray
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaText class >> strip: aString [
 
 	^ self
@@ -443,7 +503,7 @@ JinjaText class >> strip: aString [
 		  right: true
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaText class >> strip: aString of: charactersOrNil left: isLeft right: isRight [
 	"Answer the string without the characters at its ends, which are spaces when they are nil."
 
@@ -456,14 +516,14 @@ JinjaText class >> strip: aString of: charactersOrNil left: isLeft right: isRigh
 	^ aString copyFrom: start to: stop
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaText class >> stripTags: aString in: aRun [
 	"Answer the text of a piece of HTML, with one space between its words. A comment cut out can leave the marks of another one."
 
 	| text size |
 	text := aString.
 	[
-		aRun checkTime.
+		aRun tick.
 		size := text size.
 		text := self from: text cut: '<!--' to: '-->'.
 		text size < size ] whileTrue.

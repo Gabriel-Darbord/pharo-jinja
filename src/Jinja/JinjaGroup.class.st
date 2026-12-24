@@ -10,7 +10,7 @@ Class {
 	#tag : 'Values'
 }
 
-{ #category : 'converting' }
+{ #category : 'accessing' }
 JinjaGroup >> jinjaType [
 
 	^ JinjaGroupType instance

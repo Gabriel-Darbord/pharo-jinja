@@ -30,7 +30,7 @@ JinjaNewStyleTranslation class >> parameters [
 		        'singular' 'plural' 'num' ) )
 ]
 
-{ #category : 'calling' }
+{ #category : 'template' }
 JinjaNewStyleTranslation >> call: arguments keywords: keywords in: aFrame [
 
 	| run parameters variables text |
@@ -59,7 +59,7 @@ JinjaNewStyleTranslation >> isCallable [
 	^ true
 ]
 
-{ #category : 'printing' }
+{ #category : 'accessing' }
 JinjaNewStyleTranslation >> pythonName [
 
 	^ 'function'

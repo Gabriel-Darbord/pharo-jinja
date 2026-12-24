@@ -9,7 +9,7 @@ Class {
 	#tag : 'Types'
 }
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaSequenceType >> at: aKey of: aValue in: aRun [
 
 	| type index size |
@@ -43,7 +43,7 @@ JinjaSequenceType >> copyOf: aValue at: aRange [
 	self subclassResponsibility
 ]
 
-{ #category : 'comparing' }
+{ #category : 'collections' }
 JinjaSequenceType >> does: aValue contain: anotherValue in: aRun [
 
 	| elements |
@@ -83,6 +83,13 @@ JinjaSequenceType >> firstDifferenceOf: aSequence and: anotherSequence in: aRun 
 			  (1 to: (aSequence size min: anotherSequence size))
 				  detect: [ :index | (aRun is: (aSequence at: index) sameAs: (anotherSequence at: index)) not ]
 				  ifNone: [ 0 ] ]
+]
+
+{ #category : 'methods of Python' }
+JinjaSequenceType >> in: aValue occurrencesOf: anElement run: aRun [
+
+	<jinjaMethod: 'count' arguments: #( value #/ )>
+	^ (self elementsOf: aValue) count: [ :each | aRun is: each sameAs: anElement ]
 ]
 
 { #category : 'methods' }
@@ -150,13 +157,13 @@ JinjaSequenceType >> isSized: aValue [
 	^ true
 ]
 
-{ #category : 'testing' }
+{ #category : 'values' }
 JinjaSequenceType >> isTrue: aValue in: aRun [
 
-	^ (self elementsOf: aValue) size > 0
+	^ (self elementsOf: aValue) isNotEmpty
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaSequenceType >> iteratorOf: aValue in: aRun [
 
 	^ JinjaSequenceIterator on: (self elementsOf: aValue)
@@ -176,17 +183,6 @@ JinjaSequenceType >> multiply: aValue with: anotherValue in: aRun [
 			   ifFalse: [ count ])
 ]
 
-{ #category : 'methods' }
-JinjaSequenceType >> occurrencesOf: anElement in: aValue run: aRun [
-
-	<jinjaMethod: 'count' arguments: #( value #/ )>
-	| elements count |
-	elements := self elementsOf: aValue.
-	count := 0.
-	1 to: elements size do: [ :index | (aRun is: (elements at: index) sameAs: anElement) ifTrue: [ count := count + 1 ] ].
-	^ count
-]
-
 { #category : 'private' }
 JinjaSequenceType >> printElementsOf: aValue on: aStream in: aRun [
 
@@ -200,6 +196,20 @@ JinjaSequenceType >> printElementsOf: aValue on: aStream in: aRun [
 JinjaSequenceType >> reflectedMultiply: aValue with: anotherValue in: aRun [
 
 	^ self multiply: aValue with: anotherValue in: aRun
+]
+
+{ #category : 'errors' }
+JinjaSequenceType >> refusalToAdd: aValue [
+
+	^ 'can only concatenate {1} (not "{2}") to {1}' format: {
+			  self name.
+			  (aValue jinjaType nameOf: aValue) }
+]
+
+{ #category : 'errors' }
+JinjaSequenceType >> refusalToMultiplyWith: aValue [
+
+	^ 'can''t multiply sequence by non-int of type {1}' format: { (JinjaText quote: (aValue jinjaType nameOf: aValue)) }
 ]
 
 { #category : 'operators' }
@@ -217,13 +227,13 @@ JinjaSequenceType >> reversedElementsOf: aValue in: aRun [
 	^ (size to: 1 by: -1) collect: [ :each | self elementAt: each of: aValue ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaSequenceType >> sizeOf: aValue in: aRun [
 
 	^ (self elementsOf: aValue) size
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaSequenceType >> slice: aValue from: start to: stop by: step in: aRun [
 
 	^ self copyOf: aValue at: (JinjaRange

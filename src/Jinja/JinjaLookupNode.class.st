@@ -77,7 +77,7 @@ JinjaLookupNode >> name: aString [
 	name := aString
 ]
 
-{ #category : 'evaluating' }
+{ #category : 'running' }
 JinjaLookupNode >> valueIn: aFrame [
 
 	| values |

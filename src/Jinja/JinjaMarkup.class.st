@@ -1,3 +1,15 @@
+"
+I am a string that is safe in HTML: a template writes me as I am, and escapes the other strings.
+
+`on:` trusts the text, `escape:` makes a safe one of any text.
+
+```smalltalk
+| template |
+template := JinjaTemplate fromString: '{{ text }}'.
+template render: { 'text' -> '<br>' }. ""'&lt;br&gt;'""
+template render: { 'text' -> (JinjaMarkup on: '<br>') }. ""'<br>'""
+```
+"
 Class {
 	#name : 'JinjaMarkup',
 	#superclass : 'Object',

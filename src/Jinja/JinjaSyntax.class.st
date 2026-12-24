@@ -2,11 +2,12 @@
 I say how the marks of a template look, and what becomes of the space around them. My defaults are those of Jinja.
 
 ```smalltalk
+| environment |
 environment := JinjaEnvironment new.
 environment syntax
 	variableStart: '${';
 	variableEnd: '}'.
-(environment fromString: 'Hello ${ name }!') render: { 'name' -> 'Ada' } asDictionary
+(environment templateFromString: 'Hello ${ name }!') render: { 'name' -> 'Ada' } asDictionary
 	""'Hello Ada!'""
 ```
 

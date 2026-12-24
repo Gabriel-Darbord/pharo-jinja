@@ -1,7 +1,7 @@
 "
 I am a value that Jinja itself gives to a template: a macro, the variable `loop`, a namespace, a function.
 
-My subclasses say what a template can do with them. A method with the pragma `&lt;jinjaMethod: 'cycle' arguments: #('*args')&gt;` can be called under that name, and one with `&lt;jinjaAttribute: 'index'&gt;` can be read. Nothing else can be reached.
+My subclasses say what a template can do with them. A method with the pragma `<jinjaMethod: 'cycle' arguments: #('*args')>` can be called under that name, and one with `<jinjaAttribute: 'index'>` can be read. Nothing else can be reached.
 "
 Class {
 	#name : 'JinjaObject',
@@ -14,7 +14,7 @@ Class {
 	#tag : 'Values'
 }
 
-{ #category : 'accessing' }
+{ #category : 'class initialization' }
 JinjaObject class >> forgetMembers [
 
 	members := nil
@@ -27,7 +27,7 @@ JinjaObject class >> members [
 	^ members ifNil: [ members := JinjaMember allIn: self ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'class initialization' }
 JinjaObject class >> resetMembers [
 	"Look at the pragmas again, after a method with one has changed."
 
@@ -143,10 +143,23 @@ JinjaObject >> printTemplateOn: aStream in: aRun [
 ]
 
 { #category : 'accessing' }
+JinjaObject >> pythonModule [
+	"Answer the module of my class in Python with a dot, or an empty text when I am built into Python."
+
+	^ ''
+]
+
+{ #category : 'accessing' }
 JinjaObject >> pythonName [
 	"Answer how Python calls a value like me."
 
 	^ self class name allButFirst: 5
+]
+
+{ #category : 'accessing' }
+JinjaObject >> reverseIteratorName [
+
+	^ 'reversed'
 ]
 
 { #category : 'template values' }

@@ -21,6 +21,7 @@ JinjaOperationNode >> bindIn: aScope [
 	operation := JinjaOperator for: operator.
 	left := left bindIn: aScope.
 	right := right bindIn: aScope.
+	(operator == #'**' and: [ aScope isVolatile not and: [ self isLeftNegative and: [ right isConstant not ] ] ]) ifTrue: [ ^ self negatedPower ].
 	^ self foldedIn: aScope
 ]
 
@@ -29,6 +30,17 @@ JinjaOperationNode >> childrenDo: aBlock [
 
 	aBlock value: left.
 	aBlock value: right
+]
+
+{ #category : 'private' }
+JinjaOperationNode >> isLeftNegative [
+
+	| value |
+	left isConstant ifFalse: [ ^ false ].
+	value := left value.
+	^ value isFloat
+		  ifTrue: [ value signBit = 1 ]
+		  ifFalse: [ value isInteger and: [ value < 0 ] ]
 ]
 
 { #category : 'accessing' }
@@ -41,6 +53,17 @@ JinjaOperationNode >> left [
 JinjaOperationNode >> left: anObject [
 
 	left := anObject
+]
+
+{ #category : 'private' }
+JinjaOperationNode >> negatedPower [
+	"Jinja writes the program `-2 ** x` in Python for `(-2) ** x`, and there the power goes first. With two constants it computes the power itself, and does it right."
+
+	left value: left value negated.
+	^ (JinjaSignNode at: self)
+		  operator: #-;
+		  node: self;
+		  yourself
 ]
 
 { #category : 'accessing' }

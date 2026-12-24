@@ -27,5 +27,5 @@ JinjaDebugUndefined >> textIn: aRun [
 						           'no such element: {1}[{2}]' format: {
 								           (object jinjaType describe: object).
 								           (aRun printOf: name) } ] ].
-	^ '{{ ' , message , ' }}'
+	^ String streamContents: [ :stream | stream << '{{ ' << message << ' }}' ]
 ]

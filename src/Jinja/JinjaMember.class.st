@@ -1,9 +1,9 @@
 "
 I am a method or an attribute that a template can use on a value of Python or on a `JinjaObject`. I come from a pragma:
 
-- `&lt;jinjaAttribute: 'index'&gt;` is read as `loop.index`.
-- `&lt;jinjaMethod: 'split' arguments: #( (sep nil) (maxsplit -1) )&gt;` is called as `text.split(',')`.
-- `&lt;jinjaMutator: 'append' arguments: #( object )&gt;` is the same, for a method that changes its receiver.
+- `<jinjaAttribute: 'index'>` is read as `loop.index`.
+- `<jinjaMethod: 'split' arguments: #( (sep nil) (maxsplit -1) )>` is called as `text.split(',')`.
+- `<jinjaMutator: 'append' arguments: #( object )>` is the same, for a method that changes its receiver.
 
 The method below the pragma gets the arguments in the order of the pragma.
 "

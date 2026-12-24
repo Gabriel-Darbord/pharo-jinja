@@ -59,7 +59,7 @@ JinjaAssignBlockNode >> body: anObject [
 JinjaAssignBlockNode >> childrenDo: aBlock [
 
 	aBlock value: target.
-	filter ifNotNil: aBlock.
+	filter ifNotNil: [ aBlock value: filter ].
 	body do: aBlock
 ]
 

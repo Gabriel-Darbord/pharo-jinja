@@ -26,15 +26,3 @@ JinjaFilterNode >> kindName [
 
 	^ 'filter'
 ]
-
-{ #category : 'accessing' }
-JinjaFilterNode >> name [
-
-	^ name
-]
-
-{ #category : 'accessing' }
-JinjaFilterNode >> name: anObject [
-
-	name := anObject
-]

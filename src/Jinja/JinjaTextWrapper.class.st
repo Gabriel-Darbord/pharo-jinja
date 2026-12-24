@@ -1,9 +1,9 @@
 "
-I break a text into lines, as `textwrap.wrap` of Python does.
+I break a text into lines, as `textwrap.wrap` of Python does. The filter `wordwrap` uses me.
 
 ```smalltalk
-(JinjaTextWrapper width: 10) linesOf: 'a well-known text'
-	""an OrderedCollection('a well-' 'known text')""
+(JinjaTemplate fromString: '{{ ""a well-known text"" | wordwrap(10, wrapstring=""|"") }}') render
+	""'a well-|known text'""
 ```
 "
 Class {
@@ -12,7 +12,8 @@ Class {
 	#instVars : [
 		'width',
 		'breaksLongWords',
-		'breaksOnHyphens'
+		'breaksOnHyphens',
+		'run'
 	],
 	#category : 'Jinja-Filters',
 	#package : 'Jinja',
@@ -30,7 +31,7 @@ JinjaTextWrapper >> breakPartAt: anIndex of: parts onto: aLine size: anInteger [
 	"The part is longer than a line. Answer the index of the part to go on with."
 
 	| part end |
-	breaksLongWords ifFalse: [
+	(breaksLongWords and: [ width > anInteger ]) ifFalse: [
 			aLine ifNotEmpty: [ ^ anIndex ].
 			aLine addLast: (parts at: anIndex).
 			^ anIndex + 1 ].
@@ -72,10 +73,11 @@ JinjaTextWrapper >> endOfPart: aString within: anInteger [
 JinjaTextWrapper >> endOfPartOf: aString from: start [
 
 	| end isSpace |
+	end := start.
 	isSpace := self isSpace: (aString at: start).
 	(isSpace not and: [ breaksOnHyphens and: [ self has: aString dashAt: start ] ]) ifTrue: [
-		^ (aString allButFirst: start - 1) findFirst: [ :each | each ~= $- ] ].
-	end := start.
+			[ (aString at: end + 1) = $- ] whileTrue: [ end := end + 1 ].
+			^ end ].
 	[
 		end < aString size and: [
 			(self isSpace: (aString at: end + 1)) = isSpace and: [ isSpace or: [ (self may: aString breakAfter: end) not ] ] ] ]
@@ -103,21 +105,21 @@ JinjaTextWrapper >> initialize [
 
 { #category : 'testing' }
 JinjaTextWrapper >> is: aString hyphenAt: anIndex [
-	"Answer whether the hyphen follows two letters, or a letter, a hyphen and another character."
+	"Answer whether the hyphen follows two letters, or a letter, a hyphen and a letter."
 
-	anIndex > 1 ifFalse: [ ^ false ].
-	^ ((self is: aString letterAt: anIndex - 1) and: [ self is: aString letterAt: anIndex - 2 ]) or: [
-			  (self isWordOrMark: (aString at: anIndex - 1)) and: [
-				  (aString at: anIndex - 2 ifAbsent: [ nil ]) = $- and: [ self is: aString letterAt: anIndex - 3 ] ] ]
+	(self is: aString letterAt: anIndex - 1) ifFalse: [ ^ false ].
+	^ (self is: aString letterAt: anIndex - 2) or: [
+		  (aString at: anIndex - 2 ifAbsent: [ nil ]) = $- and: [ self is: aString letterAt: anIndex - 3 ] ]
 ]
 
 { #category : 'testing' }
 JinjaTextWrapper >> is: aString letterAt: anIndex [
+	"The underscore counts as a letter."
 
 	| character |
 	(anIndex between: 1 and: aString size) ifFalse: [ ^ false ].
 	character := aString at: anIndex.
-	^ (JinjaText isWord: character) and: [ (JinjaUnicode isDecimal: character) not and: [ character ~= $_ or: [ true ] ] ]
+	^ (JinjaText isWord: character) and: [ (JinjaUnicode isDecimal: character) not ]
 ]
 
 { #category : 'testing' }
@@ -148,6 +150,7 @@ JinjaTextWrapper >> linesOf: aString [
 	parts := self partsOf: aString.
 	index := 1.
 	[ index <= parts size ] whileTrue: [
+			run tick.
 			(lines isNotEmpty and: [ self isBlank: (parts at: index) ]) ifTrue: [ index := index + 1 ].
 			line := OrderedCollection new.
 			size := 0.
@@ -186,10 +189,18 @@ JinjaTextWrapper >> partsOf: aString [
 	parts := OrderedCollection new.
 	start := 1.
 	[ start <= aString size ] whileTrue: [
+			run tick.
 			end := self endOfPartOf: aString from: start.
 			parts addLast: (aString copyFrom: start to: end).
 			start := end + 1 ].
 	^ parts
+]
+
+{ #category : 'accessing' }
+JinjaTextWrapper >> run: aRun [
+	"The rendering has a limit on its time."
+
+	run := aRun
 ]
 
 { #category : 'accessing' }

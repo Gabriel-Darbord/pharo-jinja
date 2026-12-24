@@ -2,17 +2,21 @@
 I say how much a rendering may use.
 
 - `duration`: the time, 10 seconds.
+- `maximumMemory`: how many bytes the memory of the image may grow meanwhile, 500 million.
 - `maximumSize`: the characters of the output, and the characters or elements of any value, 10 million.
 - `maximumRange`: the length of a `range`, 100000 as in the sandbox of Jinja.
 - `maximumDepth`: how deep macros, includes, recursive loops and values may nest, 400.
-- `maximumDigits`: the decimal digits of an integer, 4300 as in Python when it prints one.
+- `maximumDigits`: the decimal digits of an integer, 100000. As in Python, one with more than 4300 is not printed.
 
 ```smalltalk
 | environment |
 environment := JinjaEnvironment new.
 environment limits duration: 1 second.
 environment limits maximumSize: 10000.
-(environment templateFromString: '{{ ""x"" * 20000 }}') render ""signals a JinjaLimitError""
+[ (environment templateFromString: '{{ ""x"" * 20000 }}') render ]
+	on: JinjaLimitError
+	do: [ :error | error description ]
+	""'line 1: a value or the output has more than 10000 characters or elements'""
 ```
 "
 Class {
@@ -23,7 +27,8 @@ Class {
 		'maximumSize',
 		'maximumRange',
 		'maximumDepth',
-		'maximumDigits'
+		'maximumDigits',
+		'maximumMemory'
 	],
 	#category : 'Jinja-Running',
 	#package : 'Jinja',
@@ -58,6 +63,7 @@ JinjaLimits >> initialize [
 
 	super initialize.
 	duration := 10 seconds.
+	maximumMemory := 500000000.
 	maximumSize := 10000000.
 	maximumRange := 100000.
 	maximumDepth := 400.
@@ -86,6 +92,18 @@ JinjaLimits >> maximumDigits [
 JinjaLimits >> maximumDigits: anObject [
 
 	maximumDigits := anObject
+]
+
+{ #category : 'accessing' }
+JinjaLimits >> maximumMemory [
+
+	^ maximumMemory
+]
+
+{ #category : 'accessing' }
+JinjaLimits >> maximumMemory: anObject [
+
+	maximumMemory := anObject
 ]
 
 { #category : 'accessing' }

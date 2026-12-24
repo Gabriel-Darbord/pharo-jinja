@@ -103,7 +103,7 @@ JinjaListType >> isJsonArray [
 	^ true
 ]
 
-{ #category : 'accessing' }
+{ #category : 'values' }
 JinjaListType >> keyOf: aValue [
 
 	self failUnhashable: aValue
@@ -115,7 +115,7 @@ JinjaListType >> name [
 	^ 'list'
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaListType >> print: aValue on: aStream in: aRun [
 
 	aRun
@@ -146,6 +146,12 @@ JinjaListType >> reverse: aList in: aRun [
 	aList removeAll.
 	aList addAll: elements.
 	^ nil
+]
+
+{ #category : 'accessing' }
+JinjaListType >> reverseIteratorNameOf: aValue [
+
+	^ 'list_reverseiterator'
 ]
 
 { #category : 'methods' }

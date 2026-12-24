@@ -25,6 +25,12 @@ JinjaAttributeNode >> attribute: anObject [
 	attribute := anObject
 ]
 
+{ #category : 'accessing' }
+JinjaAttributeNode >> attributeNode [
+
+	^ self
+]
+
 { #category : 'binding' }
 JinjaAttributeNode >> bindIn: aScope [
 

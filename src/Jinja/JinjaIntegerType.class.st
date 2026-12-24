@@ -37,7 +37,7 @@ JinjaIntegerType >> denominatorOf: aValue [
 	^ 1
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaIntegerType >> escapedTextOf: aValue in: aRun [
 
 	^ self textOf: aValue in: aRun
@@ -76,13 +76,13 @@ JinjaIntegerType >> numeratorOf: aValue [
 	^ self numberFrom: aValue
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaIntegerType >> print: aValue on: aStream in: aRun [
 
 	aStream nextPutAll: (self textOf: aValue in: aRun)
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaIntegerType >> textOf: aValue in: aRun [
 	"Python refuses to print more than 4300 digits."
 

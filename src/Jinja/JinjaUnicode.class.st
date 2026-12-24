@@ -3,9 +3,11 @@ I know what Python knows of the characters: which ones are letters, digits or pr
 
 The tables come from Python 3.13, which has Unicode 15.1. Those of Pharo are older and differ between its versions.
 
-	JinjaUnicode uppercase: 'straße'. """"'STRASSE'""""
-	JinjaUnicode titlecase: 'they''re here'. """"'They''Re Here'""""
-	JinjaUnicode isLetter: $é. """"true""""
+```smalltalk
+JinjaUnicode uppercase: 'straße'. ""'STRASSE'""
+JinjaUnicode titlecase: 'they''re here'. ""'They''Re Here'""
+JinjaUnicode isLetter: $é. ""true""
+```
 
 `kindData` has a run for each group of neighbours of the same kind: its length in base 36, then a character for the kind. The data of the cases has runs of code, count, step and difference, then a line of the characters that become several.
 "
@@ -26,7 +28,7 @@ Class {
 	#tag : 'Values'
 }
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUnicode class >> capitalize: aString [
 
 	aString ifEmpty: [ ^ aString ].
@@ -45,7 +47,7 @@ JinjaUnicode class >> convert: aString with: aMapping [
 					  converted ifNil: [ stream nextPut: each ] ifNotNil: [ stream nextPutAll: converted ] ] ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUnicode class >> digitOf: aCharacter [
 	"Answer the value of a decimal digit of any alphabet. Each alphabet has its ten digits in order."
 
@@ -62,7 +64,7 @@ JinjaUnicode class >> findKindOf: aCode [
 	^ Kinds at: (self runOf: aCode)
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUnicode class >> fold: aString [
 	"Answer the string for a comparison that does not see the case."
 
@@ -304,7 +306,7 @@ JinjaUnicode class >> kindOf: aCharacter [
 		  ifFalse: [ self findKindOf: code ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUnicode class >> lowercase: aString [
 
 	(aString includes: self sigma) ifFalse: [ ^ self convert: aString with: Lowercase ].
@@ -402,7 +404,7 @@ JinjaUnicode class >> sigma [
 	^ Character value: 16r3A3
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUnicode class >> swapCase: aString [
 
 	^ String new: aString size streamContents: [ :stream |
@@ -417,7 +419,7 @@ JinjaUnicode class >> swapCase: aString [
 									  ifFalse: [ stream nextPut: character ] ] ] ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUnicode class >> titlecase: aString [
 	"Each group of letters begins with a large one."
 
@@ -450,7 +452,7 @@ JinjaUnicode class >> titlecaseOf: aCharacter [
 	^ Titlecase at: aCharacter asInteger ifAbsent: [ aCharacter asString ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUnicode class >> uppercase: aString [
 
 	^ self convert: aString with: Uppercase

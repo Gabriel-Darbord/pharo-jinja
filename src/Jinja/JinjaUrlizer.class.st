@@ -1,5 +1,10 @@
 "
 I make links of the web and mail addresses in a text. I follow `jinja2.utils.urlize`, whose regular expressions I read by hand, so that a long text can not make me slow.
+
+```smalltalk
+(JinjaTemplate fromString: '{{ ""See pharo.org."" | urlize }}') render.
+	""'See <a href=""""https://pharo.org"""" rel=""""noopener"""">pharo.org</a>.'""
+```
 "
 Class {
 	#name : 'JinjaUrlizer',

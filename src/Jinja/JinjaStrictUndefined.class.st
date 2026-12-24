@@ -16,6 +16,12 @@ Class {
 	#tag : 'Values'
 }
 
+{ #category : 'comparing' }
+JinjaStrictUndefined >> asKey [
+
+	self failIn: (JinjaRun in: JinjaEnvironment default)
+]
+
 { #category : 'accessing' }
 JinjaStrictUndefined >> elementsIn: aRun [
 

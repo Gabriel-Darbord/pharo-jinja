@@ -1,7 +1,9 @@
 "
 I turn the references of HTML back into characters, as `html.unescape` of Python does.
 
-	JinjaEntities unescape: 'Tea &amp; bread &#8364; &eacute;'. ""'Tea & bread € é'""
+```smalltalk
+JinjaEntities unescape: 'Tea &amp; bread &#8364; &eacute;'. ""'Tea & bread € é'""
+```
 
 The names come from Python 3.13, which has them from the HTML standard. A name with `=` in the table is also allowed without a semicolon, as in old pages.
 "
@@ -43,12 +45,12 @@ JinjaEntities class >> initialize [
 	Names := Dictionary new.
 	ShortNames := Set new.
 	(self namesData substrings: Character separators) do: [ :entry |
-			| index name |
+			| index entity |
 			index := entry findFirst: [ :each | each = $: or: [ each = $= ] ].
-			name := entry first: index - 1.
-			(entry at: index) = $= ifTrue: [ ShortNames add: name ].
+			entity := entry first: index - 1.
+			(entry at: index) = $= ifTrue: [ ShortNames add: entity ].
 			Names
-				at: name
+				at: entity
 				put:
 				(((entry allButFirst: index) splitOn: $.) collect: [ :each | Character value: (Integer readFrom: each base: 16) ] as: String) ]
 ]
@@ -301,7 +303,7 @@ zcaron:17E zcy:437 zdot:17C zeetrf:2128 zeta:3B6 zfr:1D537 zhcy:436 zigrarr:21DD
 zwnj:200C'
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaEntities class >> unescape: aString [
 
 	| input |
@@ -319,24 +321,24 @@ JinjaEntities class >> unescape: aString [
 { #category : 'private' }
 JinjaEntities class >> unescapeFrom: input on: output [
 
-	| name |
+	| entity |
 	input peek = $# ifTrue: [ ^ self unescapeNumberFrom: input on: output ].
-	name := String streamContents: [ :stream |
-			        [ stream position < 32 and: [ input atEnd not and: [ (self endsName: input peek) not ] ] ] whileTrue: [
-				        stream nextPut: input next ] ].
-	(input peek = $; and: [ Names includesKey: name ]) ifTrue: [
+	entity := String streamContents: [ :stream |
+			          [ stream position < 32 and: [ input atEnd not and: [ (self endsName: input peek) not ] ] ] whileTrue: [
+				          stream nextPut: input next ] ].
+	(input peek = $; and: [ Names includesKey: entity ]) ifTrue: [
 			input next.
-			^ output nextPutAll: (Names at: name) ].
-	name size to: 2 by: -1 do: [ :size |
+			^ output nextPutAll: (Names at: entity) ].
+	entity size to: 2 by: -1 do: [ :size |
 			| start |
-			start := name first: size.
+			start := entity first: size.
 			(ShortNames includes: start) ifTrue: [
 					^ output
 						  nextPutAll: (Names at: start);
-						  nextPutAll: (name allButFirst: size) ] ].
+						  nextPutAll: (entity allButFirst: size) ] ].
 	output
 		nextPut: $&;
-		nextPutAll: name
+		nextPutAll: entity
 ]
 
 { #category : 'private' }

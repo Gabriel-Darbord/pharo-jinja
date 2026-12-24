@@ -4,7 +4,7 @@ I cut a template into tokens, one at a time: `next` answers the next one, and a 
 I follow the lexer of Jinja 3.1.6, also in what happens to the space around the tags. Outside of a tag my `mode` is nil. In a tag it says which mark ends it: #variable, #block or #lineStatement.
 
 ```smalltalk
-(JinjaLexer on: 'a {{ b }}') tokens size """"5""""
+(JinjaLexer on: 'a {{ b }}') tokens size. ""5""
 ```
 "
 Class {
@@ -20,7 +20,8 @@ Class {
 		'lineNumber',
 		'mode',
 		'brackets',
-		'pending'
+		'pending',
+		'lastLine'
 	],
 	#classVars : [
 		'Operators'
@@ -90,7 +91,7 @@ JinjaLexer >> addFloatTo: anIndex [
 { #category : 'reading numbers' }
 JinjaLexer >> addIntegerFrom: start to: stop base: base [
 
-	self add: #integer value: (Integer readFrom: (source copyFrom: start to: stop - 1) asUppercase , ' ' base: base).
+	self add: #integer value: (JinjaNumberText digitsIn: ((source copyFrom: start to: stop - 1) copyWithout: $_) base: base).
 	position := stop
 ]
 
@@ -196,7 +197,7 @@ JinjaLexer >> endOfTag [
 	^ self endOfLineStatement
 ]
 
-{ #category : 'errors' }
+{ #category : 'error handling' }
 JinjaLexer >> error: aString [
 
 	JinjaSyntaxError
@@ -263,11 +264,14 @@ JinjaLexer >> markOf: aSymbol at: anIndex keepingNewline: aBoolean [
 		  sign: sign
 ]
 
-{ #category : 'accessing' }
+{ #category : 'reading' }
 JinjaLexer >> next [
 
+	| token |
 	[ pending isEmpty ] whileTrue: [ self readMore ].
-	^ pending removeFirst
+	token := pending removeFirst.
+	lastLine := token lineNumber.
+	^ token
 ]
 
 { #category : 'marks' }
@@ -334,6 +338,17 @@ JinjaLexer >> readData [
 	self open: mark
 ]
 
+{ #category : 'reading' }
+JinjaLexer >> readEnd [
+	"Jinja gives the end of the template the line of the token before."
+
+	pending add: (JinjaToken
+			 type: #eof
+			 value: nil
+			 lineNumber: (lastLine ifNil: [ 1 ])
+			 position: position)
+]
+
 { #category : 'reading tags' }
 JinjaLexer >> readEndOfTag [
 	"Read the mark that ends the tag and answer true, or answer false when it is not here."
@@ -369,8 +384,9 @@ JinjaLexer >> readMore [
 	"The end of the template also ends a line statement."
 
 	position > source size ifTrue: [
-			(mode = #lineStatement and: [ brackets isEmpty ]) ifTrue: [ ^ self readEndOfTag ].
-			^ self add: #eof value: nil ].
+			^ (mode = #lineStatement and: [ brackets isEmpty ])
+				  ifTrue: [ self readEndOfTag ]
+				  ifFalse: [ self readEnd ] ].
 	mode ifNil: [ self readData ] ifNotNil: [ self readInTag ]
 ]
 
@@ -400,7 +416,7 @@ JinjaLexer >> readNumber [
 							stop := self skipDigitsOfBase: base from: position + 2.
 							stop > (position + 2) ifTrue: [ ^ self addIntegerFrom: position + 2 to: stop base: base ] ] ] ].
 	stop := position + 1.
-	[ (self after: '0' at: stop) notNil or: [ (self after: '_0' at: stop) notNil ] ] whileTrue: [
+	[ (self after: '0' at: stop) isNotNil or: [ (self after: '_0' at: stop) isNotNil ] ] whileTrue: [
 			stop := stop + ((source at: stop) = $0
 				         ifTrue: [ 1 ]
 				         ifFalse: [ 2 ]) ].
@@ -446,9 +462,9 @@ JinjaLexer >> readString [
 	quote := source at: position.
 	stop := position + 1.
 	[ stop <= source size and: [ (source at: stop) ~= quote ] ] whileTrue: [
-			stop := (source at: stop) = $\
-				        ifTrue: [ stop + 2 ]
-				        ifFalse: [ stop + 1 ] ].
+			stop := stop + ((source at: stop) = $\
+				         ifTrue: [ 2 ]
+				         ifFalse: [ 1 ]) ].
 	stop > source size ifTrue: [ ^ false ].
 	text := JinjaText normalizeNewlines: (source copyFrom: position + 1 to: stop - 1) as: syntax newlineSequence.
 	self add: #string value: ([ JinjaText unescape: text ]
@@ -466,7 +482,7 @@ JinjaLexer >> setSource: aString syntax: aSyntax name: aNameOrNil [
 	source := JinjaText normalizeNewlines: aString as: String lf.
 	(syntax keepTrailingNewline not and: [ source endsWith: String lf ]) ifTrue: [ source := source allButLast ].
 	openers := syntax openers.
-	openingCharacters := (openers collect: [ :each | each value first ]) asSet asArray.
+	openingCharacters := (openers collect: [ :each | each value first ] as: Set) asArray.
 	position := 1.
 	lineNumber := 1.
 	brackets := OrderedCollection new.
@@ -501,9 +517,9 @@ JinjaLexer >> skipDecimalsFrom: anIndex [
 	index := anIndex.
 	[
 		(self isDigitAt: index) or: [
-			index > anIndex and: [
-				(self after: '_' at: index) notNil and: [ (self isDigitAt: index - 1) and: [ self isDigitAt: index + 1 ] ] ] ] ] whileTrue: [
-		index := index + 1 ].
+				index > anIndex and: [
+					(self after: '_' at: index) isNotNil and: [ (self isDigitAt: index - 1) and: [ self isDigitAt: index + 1 ] ] ] ] ]
+		whileTrue: [ index := index + 1 ].
 	^ index
 ]
 

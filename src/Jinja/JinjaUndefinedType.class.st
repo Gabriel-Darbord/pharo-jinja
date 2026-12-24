@@ -15,7 +15,7 @@ JinjaUndefinedType >> add: aValue with: anotherValue in: aRun [
 	aValue failIn: aRun
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaUndefinedType >> at: aKey of: aValue in: aRun [
 
 	^ aValue attribute: aKey in: aRun
@@ -29,7 +29,7 @@ JinjaUndefinedType >> attribute: aString of: aValue in: aRun [
 		  ifFalse: [ aValue attribute: aString in: aRun ]
 ]
 
-{ #category : 'calling' }
+{ #category : 'members' }
 JinjaUndefinedType >> call: aValue with: arguments keywords: keywords in: aFrame [
 
 	aValue failIn: aFrame run
@@ -41,7 +41,7 @@ JinjaUndefinedType >> divide: aValue with: anotherValue in: aRun [
 	aValue failIn: aRun
 ]
 
-{ #category : 'comparing' }
+{ #category : 'collections' }
 JinjaUndefinedType >> does: aValue contain: anotherValue in: aRun [
 
 	aValue elementsIn: aRun.
@@ -54,7 +54,7 @@ JinjaUndefinedType >> does: aValue equal: anotherValue in: aRun [
 	^ aValue equals: anotherValue in: aRun
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUndefinedType >> floatFrom: aValue in: aRun [
 
 	aValue failIn: aRun
@@ -66,7 +66,7 @@ JinjaUndefinedType >> floorDivide: aValue with: anotherValue in: aRun [
 	aValue failIn: aRun
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaUndefinedType >> integerFrom: aValue in: aRun [
 
 	aValue failIn: aRun
@@ -103,12 +103,18 @@ JinjaUndefinedType >> isIterable: aValue [
 ]
 
 { #category : 'testing' }
+JinjaUndefinedType >> isSafe: aValue [
+
+	^ aValue isSafe
+]
+
+{ #category : 'testing' }
 JinjaUndefinedType >> isSized: aValue [
 
 	^ true
 ]
 
-{ #category : 'testing' }
+{ #category : 'values' }
 JinjaUndefinedType >> isTrue: aValue in: aRun [
 
 	^ aValue isTrueIn: aRun
@@ -120,16 +126,16 @@ JinjaUndefinedType >> isUndefined [
 	^ true
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaUndefinedType >> iteratorOf: aValue in: aRun [
 
 	^ JinjaSequenceIterator on: (aValue elementsIn: aRun)
 ]
 
-{ #category : 'accessing' }
+{ #category : 'values' }
 JinjaUndefinedType >> keyOf: aValue [
 
-	^ aValue class
+	^ aValue asKey
 ]
 
 { #category : 'operators' }
@@ -168,7 +174,7 @@ JinjaUndefinedType >> power: aValue with: anotherValue in: aRun [
 	aValue failIn: aRun
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaUndefinedType >> print: aValue on: aStream in: aRun [
 
 	aStream nextPutAll: 'Undefined'
@@ -186,13 +192,13 @@ JinjaUndefinedType >> reversedElementsOf: aValue in: aRun [
 	^ aValue elementsIn: aRun
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaUndefinedType >> sizeOf: aValue in: aRun [
 
 	^ (aValue elementsIn: aRun) size
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaUndefinedType >> slice: aValue from: start to: stop by: step in: aRun [
 
 	^ aValue attribute: start in: aRun
@@ -204,7 +210,7 @@ JinjaUndefinedType >> subtract: aValue with: anotherValue in: aRun [
 	aValue failIn: aRun
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaUndefinedType >> textOf: aValue in: aRun [
 
 	^ aValue textIn: aRun

@@ -50,7 +50,7 @@ JinjaFunction >> block: aBlock [
 	block := aBlock
 ]
 
-{ #category : 'calling' }
+{ #category : 'template' }
 JinjaFunction >> call: arguments keywords: keywords in: aFrame [
 
 	| values expected |
@@ -113,7 +113,7 @@ JinjaFunction >> name: aString [
 	name := aString
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaFunction >> printTemplateOn: aStream in: aRun [
 
 	aStream

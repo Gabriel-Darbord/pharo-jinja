@@ -1,10 +1,12 @@
 "
 I add the tag `do`, which computes a value and writes nothing. Python calls me `jinja2.ext.do`.
 
-	(JinjaEnvironment new
-		addExtension: JinjaExpressionStatements new;
-		templateFromString: '{% set a = [1] %}{% do a.append(2) %}{{ a }}') render.
-		""'[1, 2]'""
+```smalltalk
+(JinjaEnvironment new
+	addExtension: JinjaExpressionStatements new;
+	templateFromString: '{% set a = [1] %}{% do a.append(2) %}{{ a }}') render.
+	""'[1, 2]'""
+```
 "
 Class {
 	#name : 'JinjaExpressionStatements',

@@ -114,7 +114,7 @@ JinjaJsonWriter >> write: aValue [
 
 	| type |
 	type := aValue jinjaType.
-	run tick.
+	run tick; checkPositionOf: stream.
 	aValue ifNil: [ ^ stream nextPutAll: 'null' ].
 	aValue == true ifTrue: [ ^ stream nextPutAll: 'true' ].
 	aValue == false ifTrue: [ ^ stream nextPutAll: 'false' ].
@@ -140,12 +140,9 @@ JinjaJsonWriter >> writeAll: elements with: aBlock [
 
 	elements ifEmpty: [ ^ self ].
 	elements withIndexDo: [ :each :index |
-			| start |
-			start := stream position.
 			index > 1 ifTrue: [ stream nextPutAll: itemSeparator ].
 			self writeLineAt: open size.
-			aBlock value: each.
-			run checkSize: stream position - start ].
+			aBlock value: each ].
 	self writeLineAt: open size - 1
 ]
 
@@ -202,6 +199,7 @@ JinjaJsonWriter >> writeDictionary: aValue [
 JinjaJsonWriter >> writeLineAt: aLevel [
 
 	indent ifNil: [ ^ self ].
+	run checkSize: aLevel * indent size.
 	stream nextPut: Character lf.
 	aLevel timesRepeat: [ stream nextPutAll: indent ]
 ]

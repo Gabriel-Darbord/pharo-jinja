@@ -1,3 +1,14 @@
+"
+I am what JinjaFilters, JinjaTests and JinjaGlobals have in common: one instance serves one rendering, and knows its JinjaRun and its context.
+
+A subclass adds a filter, a test or a function with a method and a pragma:
+
+- `<jinjaFilter: 'default' arguments: #( value (default_value '') (boolean false) )>`
+- `<jinjaTest: 'divisibleby' arguments: #( value num )>`
+- `<jinjaGlobal: 'lipsum' arguments: #( (n 5) (html true) )>`
+
+An argument with a value beside it is optional. JinjaSignature reads them. A filter or a test with the pragma `<jinjaChanges>` can give something else each time, and is never computed before the rendering.
+"
 Class {
 	#name : 'JinjaCallables',
 	#superclass : 'Object',

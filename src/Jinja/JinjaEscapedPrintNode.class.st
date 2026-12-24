@@ -1,5 +1,5 @@
 "
-I write the value of `node` as text in which `&amp;`, `<`, `>` and quotes are escaped for HTML.
+I write the value of `node` as text in which `&`, `<`, `>` and quotes are escaped for HTML.
 "
 Class {
 	#name : 'JinjaEscapedPrintNode',

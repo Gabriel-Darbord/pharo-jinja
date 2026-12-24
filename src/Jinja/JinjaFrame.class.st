@@ -1,7 +1,7 @@
 "
 I hold the variables of one run of a `JinjaRoutine`, by index. `outer` is the frame of the routine around, for a macro or a recursive loop. A place without a value holds `JinjaMissing`.
 
-`loopVariables` and `blockVariables` are what the template set in a loop or a block. Only functions that ask for the context see them. `parentTemplate` is set once the template extends another one.
+`loopVariables` and `blockVariables` are what the template set in a loop or a block. Only functions that ask for the context see them. `parentTemplate` is set once the template extends another one. `call` is the node of the call that runs at this moment: it says which of these variables a function may see.
 "
 Class {
 	#name : 'JinjaFrame',

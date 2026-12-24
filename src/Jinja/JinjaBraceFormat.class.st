@@ -1,7 +1,10 @@
 "
 I am the method `format` of strings, as in `'{0:>5} {name}'.format(1, name=2)`. A field can reach attributes and elements, with the same rules as everywhere in a template. When the string is a safe one, I escape the values.
 
-	JinjaTemplate render: '{{ ""{0:>5}|{x[1]}"".format(1, x=""abc"") }}'. ""'    1|b'""
+```smalltalk
+(JinjaTemplate fromString: '{{ ""{0:>5}|{x[1]}"".format(1, x=""abc"") }}') render.
+	""'    1|b'""
+```
 "
 Class {
 	#name : 'JinjaBraceFormat',
@@ -106,12 +109,11 @@ JinjaBraceFormat >> format: aString depth: anInteger [
 			        [ input atEnd ] whileFalse: [
 					        | character |
 					        character := input next.
-					        character = ${
+					        (character = ${ and: [ (input peekFor: ${) not ])
 						        ifTrue: [
 								        input atEnd ifTrue: [ JinjaValueError signal: 'Single ''{'' encountered in format string' ].
-								        (input peekFor: ${)
-									        ifTrue: [ output nextPut: ${ ]
-									        ifFalse: [ output nextPutAll: (self formatFieldFrom: input depth: anInteger) ] ]
+								        output nextPutAll: (self formatFieldFrom: input depth: anInteger).
+								        run checkPositionOf: output ]
 						        ifFalse: [
 								        (character = $} and: [ (input peekFor: $}) not ]) ifTrue: [
 									        JinjaValueError signal: 'Single ''}'' encountered in format string' ].

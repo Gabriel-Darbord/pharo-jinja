@@ -72,7 +72,7 @@ JinjaAutoescapeNode >> runIn: aFrame [
 	^ signal
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 JinjaAutoescapeNode >> value [
 
 	^ value

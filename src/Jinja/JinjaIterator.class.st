@@ -24,7 +24,7 @@ JinjaIterator >> isIterable [
 	^ true
 ]
 
-{ #category : 'accessing' }
+{ #category : 'template' }
 JinjaIterator >> iteratorIn: aRun [
 
 	^ self
@@ -51,7 +51,7 @@ JinjaIterator >> pythonName [
 	^ 'generator'
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaIterator >> toArray [
 	"Answer all elements that are left."
 

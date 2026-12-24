@@ -9,7 +9,7 @@ Class {
 	#tag : 'Types'
 }
 
-{ #category : 'testing' }
+{ #category : 'values' }
 JinjaBooleanType >> isTrue: aValue in: aRun [
 
 	^ aValue
@@ -29,7 +29,7 @@ JinjaBooleanType >> numberFrom: aValue [
 		  ifFalse: [ 0 ]
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaBooleanType >> textOf: aValue in: aRun [
 
 	^ aValue

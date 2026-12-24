@@ -1,5 +1,10 @@
 "
 I hold the functions that every template can call: `range`, `dict`, `namespace`, `cycler`, `joiner` and `lipsum`.
+
+```smalltalk
+(JinjaTemplate fromString: '{{ range(3) | list }} {{ dict(a=1) }}') render.
+	""'[0, 1, 2] {&#39;a&#39;: 1}'""
+```
 "
 Class {
 	#name : 'JinjaGlobals',
@@ -49,16 +54,18 @@ JinjaGlobals >> loremIpsum: aCount isHtml: aBoolean from: aMinimum to: aMaximum 
 	"Answer a text without a meaning, to look at a page before its real text is there."
 
 	<jinjaGlobal: 'lipsum' arguments: #( #( n 5 ) #( html true ) #( min 20 ) #( max 100 ) )>
-	| paragraphs first last |
+	| count paragraphs first last |
 	first := run integer: aMinimum.
 	last := run integer: aMaximum.
-	paragraphs := (1 to: (run integer: aCount)) collect: [ :each |
-			              last > first ifFalse: [
-					              JinjaValueError signal: ('empty range for randrange() ({1}, {2}, {3})' format: {
-								               first.
-								               last.
-								               (last - first) }) ].
-			              self paragraphOf: (self randomFrom: first to: last) ].
+	count := run integer: aCount.
+	count > 0 ifTrue: [
+			last > first ifFalse: [
+					JinjaValueError signal: ('empty range for randrange() ({1}, {2}, {3})' format: {
+								 first.
+								 last.
+								 (last - first) }) ].
+			run checkSize: count ].
+	paragraphs := (1 to: count) collect: [ :each | self paragraphOf: (self randomFrom: first to: last) ].
 	(run isTrue: aBoolean) ifFalse: [ ^ String lf , String lf join: paragraphs ].
 	^ JinjaMarkup on: (String lf join: (paragraphs collect: [ :each | '<p>{1}</p>' format: { each } ]))
 ]

@@ -2,8 +2,8 @@
 I read a template and answer the tree of its nodes. I follow the parser of Jinja 3.1.6, and signal a JinjaSyntaxError that says what I expected and what I found.
 
 ```smalltalk
-(JinjaParser on: 'Hello {{ name }}!') parse
-(JinjaParser on: '1 + 2') parseLoneExpression
+(JinjaParser on: 'Hello {{ name }}!') parse class. ""JinjaTemplateNode""
+(JinjaParser on: '1 + 2') parseLoneExpression class. ""JinjaOperationNode""
 ```
 
 `tags:` gives me the tags of extensions: a dictionary from the name of a tag to the JinjaExtension that reads it.
@@ -88,7 +88,7 @@ JinjaParser >> ensure: aBoolean at: aToken [
 	aBoolean ifFalse: [ self error: 'invalid syntax for function call expression' line: aToken lineNumber ]
 ]
 
-{ #category : 'errors' }
+{ #category : 'error handling' }
 JinjaParser >> error: aString [
 
 	self error: aString line: current lineNumber
@@ -115,7 +115,8 @@ JinjaParser >> errorExpected: aString [
 
 	| expected |
 	expected := JinjaText quote: aString.
-	current isEnd ifTrue: [ ^ self error: 'unexpected end of template, expected ' , expected , '.' ].
+	current isEnd ifTrue: [
+		^ self error: (String streamContents: [ :stream | stream << 'unexpected end of template, expected ' << expected << '.' ]) ].
 	self error: ('expected token {1}, got {2}' format: {
 				 expected.
 				 (JinjaText quote: current text) })
@@ -801,7 +802,7 @@ JinjaParser >> parseSignatureOf: aNode [
 { #category : 'postfixes' }
 JinjaParser >> parseSliceBound [
 
-	^ (#( #']' #, ) includes: current type) ifFalse: [ self parseExpression ]
+	^ ((current is: #']') or: [ current is: #, ]) ifFalse: [ self parseExpression ]
 ]
 
 { #category : 'statements' }
@@ -1000,9 +1001,9 @@ JinjaParser >> printExpectedTagsFor: aNameOrNil on: aStream [
 	| looking |
 	expectedTags ifEmpty: [ ^ self ].
 	looking := ' or ' join: (expectedTags last collect: [ :each | JinjaText quote: each ]).
-	(expectedTags anySatisfy: [ :each | each includes: aNameOrNil ])
-		ifTrue: [ aStream nextPutAll: ' You probably made a nesting mistake. Jinja is expecting this tag, but currently looking for ' ]
-		ifFalse: [ aStream nextPutAll: ' Jinja was looking for the following tags: ' ].
+	aStream nextPutAll: ((expectedTags anySatisfy: [ :each | each includes: aNameOrNil ])
+			 ifTrue: [ ' You probably made a nesting mistake. Jinja is expecting this tag, but currently looking for ' ]
+			 ifFalse: [ ' Jinja was looking for the following tags: ' ]).
 	aStream
 		nextPutAll: looking;
 		nextPut: $.
@@ -1017,7 +1018,7 @@ JinjaParser >> separatedUntil: aSymbol do: aBlock [
 	[ current is: aSymbol ] whileFalse: [
 			isFirst ifFalse: [ self expect: #, ].
 			isFirst := false.
-			(current is: aSymbol) ifFalse: aBlock ].
+			(current is: aSymbol) ifFalse: [ aBlock value ] ].
 	self advance
 ]
 

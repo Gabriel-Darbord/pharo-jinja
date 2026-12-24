@@ -10,6 +10,12 @@ Class {
 }
 
 { #category : 'accessing' }
+JinjaGroupType >> describe: aValue [
+
+	^ 'jinja2.filters._GroupTuple object'
+]
+
+{ #category : 'accessing' }
 JinjaGroupType >> grouperOf: aValue [
 
 	<jinjaAttribute: 'grouper'>

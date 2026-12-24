@@ -83,8 +83,7 @@ JinjaFileLoader >> sourceNamed: aString [
 { #category : 'accessing' }
 JinjaFileLoader >> templateNames [
 
-	| names |
-	names := Set new.
-	directories do: [ :directory | directory allFiles do: [ :each | names add: ('/' join: (each relativeTo: directory) segments) ] ].
-	^ names asArray sort
+	^ (directories
+		   flatCollect: [ :directory | directory allFiles collect: [ :each | '/' join: (each relativeTo: directory) segments ] ]
+		   as: Set) asArray sort
 ]

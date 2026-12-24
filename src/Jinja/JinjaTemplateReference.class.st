@@ -18,7 +18,7 @@ JinjaTemplateReference class >> on: aContext [
 	^ self new setContext: aContext
 ]
 
-{ #category : 'accessing' }
+{ #category : 'template' }
 JinjaTemplateReference >> attribute: aString in: aRun [
 
 	^ (context blocks includesKey: aString)
@@ -32,7 +32,7 @@ JinjaTemplateReference >> isIndexed [
 	^ true
 ]
 
-{ #category : 'accessing' }
+{ #category : 'template' }
 JinjaTemplateReference >> itemAt: aValue in: aRun [
 
 	^ aValue jinjaType isText
@@ -40,13 +40,19 @@ JinjaTemplateReference >> itemAt: aValue in: aRun [
 		  ifFalse: [ JinjaMissing ]
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaTemplateReference >> printTemplateOn: aStream in: aRun [
 
 	aStream
 		nextPutAll: '<TemplateReference ';
 		nextPutAll: (aRun printOf: context name);
 		nextPut: $>
+]
+
+{ #category : 'accessing' }
+JinjaTemplateReference >> pythonModule [
+
+	^ 'jinja2.runtime.'
 ]
 
 { #category : 'accessing' }

@@ -6,7 +6,8 @@ Class {
 	#superclass : 'JinjaIterator',
 	#instVars : [
 		'elements',
-		'position'
+		'position',
+		'pythonName'
 	],
 	#category : 'Jinja-Values',
 	#package : 'Jinja',
@@ -25,6 +26,18 @@ JinjaSequenceIterator >> next [
 	position >= elements size ifTrue: [ ^ JinjaMissing ].
 	position := position + 1.
 	^ (elements at: position) asJinjaValue
+]
+
+{ #category : 'accessing' }
+JinjaSequenceIterator >> pythonName [
+
+	^ pythonName ifNil: [ super pythonName ]
+]
+
+{ #category : 'accessing' }
+JinjaSequenceIterator >> pythonName: aString [
+
+	pythonName := aString
 ]
 
 { #category : 'initialization' }

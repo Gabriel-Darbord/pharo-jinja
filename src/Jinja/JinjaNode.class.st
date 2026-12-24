@@ -8,7 +8,9 @@ I am used in three steps:
 - My statements then do their work in `runIn:`, and my expressions answer their value in `valueIn:`. Both take the JinjaFrame that holds the values of the names.
 
 ```smalltalk
-(JinjaTemplate fromString: '{% if a %}{{ a }}{% endif %}') node allNodes
+Array streamContents: [ :classes |
+	(JinjaParser on: '{% if a %}{{ a }}{% endif %}') parse allNodesDo: [ :each | classes nextPut: each class ] ].
+	""{JinjaIfNode. JinjaNameNode. JinjaOutputNode. JinjaNameNode}""
 ```
 "
 Class {

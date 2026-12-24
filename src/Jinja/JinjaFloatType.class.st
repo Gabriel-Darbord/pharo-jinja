@@ -9,7 +9,7 @@ Class {
 	#tag : 'Types'
 }
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaFloatType >> escapedTextOf: aValue in: aRun [
 
 	^ JinjaFloats print: aValue
@@ -42,13 +42,13 @@ JinjaFloatType >> name [
 	^ 'float'
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaFloatType >> print: aValue on: aStream in: aRun [
 
 	aStream nextPutAll: (JinjaFloats print: aValue)
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaFloatType >> textOf: aValue in: aRun [
 
 	^ JinjaFloats print: aValue

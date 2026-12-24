@@ -67,7 +67,19 @@ JinjaDict >> initialize [
 	associations := OrderedDictionary new
 ]
 
-{ #category : 'converting' }
+{ #category : 'testing' }
+JinjaDict >> isEmpty [
+
+	^ self size = 0
+]
+
+{ #category : 'testing' }
+JinjaDict >> isNotEmpty [
+
+	^ self isEmpty not
+]
+
+{ #category : 'accessing' }
 JinjaDict >> jinjaType [
 
 	^ JinjaDictType instance

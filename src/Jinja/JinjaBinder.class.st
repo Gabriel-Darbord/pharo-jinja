@@ -7,7 +7,8 @@ I give each name its place in a frame, look up filters and tests, compute what i
 | environment binder |
 environment := JinjaEnvironment new.
 binder := JinjaBinder on: environment template: nil source: '{{ 1 + 2 }}'.
-binder bind: (JinjaParser on: '{{ 1 + 2 }}') parse
+binder bind: (JinjaParser on: '{{ 1 + 2 }}') parse.
+binder root class. ""JinjaRoutine""
 ```
 "
 Class {
@@ -150,7 +151,7 @@ JinjaBinder >> isTrue: aConstantNode [
 JinjaBinder >> newFoldingFrame [
 
 	| run |
-	run := JinjaRun in: environment limits: JinjaLimits forConstants.
+	run := JinjaFoldingRun in: environment limits: JinjaLimits forConstants.
 	run context: (JinjaContext
 			 in: run
 			 name: self templateName

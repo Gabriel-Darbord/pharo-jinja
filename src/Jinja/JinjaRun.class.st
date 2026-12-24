@@ -12,13 +12,12 @@ Class {
 		'output',
 		'template',
 		'lineNumber',
-		'ticks',
 		'deadline',
 		'depth',
 		'printed',
-		'allocated',
 		'modules',
-		'context'
+		'context',
+		'maximumMemory'
 	],
 	#category : 'Jinja-Running',
 	#package : 'Jinja',
@@ -37,10 +36,11 @@ JinjaRun class >> in: anEnvironment limits: aLimits [
 	^ self new setEnvironment: anEnvironment limits: aLimits
 ]
 
-{ #category : 'values' }
+{ #category : 'collections' }
 JinjaRun >> addTo: aDictionary from: aValue [
-	"Add the pairs of a dictionary, or of a list of pairs."
+	"Add the pairs of a dictionary, or of a list of pairs. Python first asks an undefined value for its keys, and that fails."
 
+	aValue jinjaType isUndefined ifTrue: [ ^ aValue failIn: self ].
 	aValue jinjaType isMapping ifTrue: [
 		^ aValue keysAndValuesDo: [ :key :value | aDictionary at: key asJinjaValue put: value asJinjaValue ] ].
 	(self arrayFrom: aValue) do: [ :each |
@@ -114,7 +114,7 @@ JinjaRun >> checkBits: anInteger [
 
 	anInteger * 3 // 10 > limits maximumDigits ifTrue: [
 		JinjaLimitError signal: ('an integer has more than {1} digits' format: { limits maximumDigits }) ].
-	self checkTime
+	self tick
 ]
 
 { #category : 'limits' }
@@ -125,21 +125,28 @@ JinjaRun >> checkInteger: anInteger [
 ]
 
 { #category : 'limits' }
-JinjaRun >> checkSize: anInteger [
-	"Something with so many characters or elements is about to be made. All of them together may have 20 times as many as one, because the memory for them is not free at once."
+JinjaRun >> checkMemory [
+	"The memory may be full of objects that nobody needs any more."
 
-	allocated := allocated + anInteger.
-	(anInteger > limits maximumSize or: [ allocated > (limits maximumSize * 20) ]) ifTrue: [
-		JinjaLimitError signal: ('a value or the output has more than {1} characters or elements' format: { limits maximumSize }) ].
-	anInteger > 10000 ifTrue: [ self checkTime ]
+	Smalltalk garbageCollect.
+	self usedMemory > maximumMemory ifTrue: [
+		JinjaLimitError signal: ('the rendering takes more than {1} bytes of memory' format: { limits maximumMemory }) ]
 ]
 
 { #category : 'limits' }
-JinjaRun >> checkTime [
+JinjaRun >> checkPositionOf: aStream [
+	"A text grows on the stream."
 
-	ticks := 0.
-	Time millisecondClockValue > deadline ifTrue: [
-		JinjaLimitError signal: ('the rendering takes more than {1}' format: { limits duration humanReadablePrintString }) ]
+	aStream position > limits maximumSize ifTrue: [ self checkSize: aStream position ]
+]
+
+{ #category : 'limits' }
+JinjaRun >> checkSize: anInteger [
+	"Something with so many characters or elements is about to be made."
+
+	anInteger > limits maximumSize ifTrue: [
+		JinjaLimitError signal: ('a value or the output has more than {1} characters or elements' format: { limits maximumSize }) ].
+	self tick
 ]
 
 { #category : 'comparing' }
@@ -166,7 +173,23 @@ JinjaRun >> compare: aValue with: anotherValue using: aSelector symbol: aSymbol 
 JinjaRun >> compute: aSymbol of: aValue with: anotherValue [
 	"Answer what the operator does."
 
+	self tick.
 	^ (JinjaOperator for: aSymbol) apply: aValue with: anotherValue in: self
+]
+
+{ #category : 'elements' }
+JinjaRun >> constantSlice: aValue from: start to: stop by: step [
+	"Answer the slice of a constant, undefined when the value has none."
+
+	^ [
+		  aValue jinjaType
+			  slice: aValue
+			  from: start
+			  to: stop
+			  by: step
+			  in: self ]
+		  on: JinjaTypeError , JinjaKeyError , JinjaIndexError , JinjaAttributeError
+		  do: [ environment undefinedClass hint: nil object: aValue name: (JinjaSlice from: start to: stop by: step) ]
 ]
 
 { #category : 'accessing' }
@@ -230,6 +253,7 @@ JinjaRun >> escape: aValue [
 { #category : 'values' }
 JinjaRun >> escapedTextOf: aValue [
 
+	self tick.
 	^ aValue jinjaType escapedTextOf: aValue in: self
 ]
 
@@ -466,6 +490,7 @@ JinjaRun >> positionOf: aNode [
 { #category : 'values' }
 JinjaRun >> print: aValue on: aStream [
 
+	self tick.
 	aValue jinjaType print: aValue on: aStream in: self
 ]
 
@@ -479,7 +504,7 @@ JinjaRun >> printAll: elements on: aStream using: aBlock [
 			start := aStream position.
 			aBlock value: each.
 			self tick.
-			aStream position > limits maximumSize ifTrue: [ self checkSize: aStream position ].
+			self checkPositionOf: aStream.
 			self checkSize: aStream position - start ]
 ]
 
@@ -516,8 +541,9 @@ JinjaRun >> reset [
 	output := JinjaOutput limit: limits maximumSize.
 	printed := OrderedCollection new.
 	modules := IdentityDictionary new.
-	depth := allocated := ticks := 0.
-	deadline := Time millisecondClockValue + limits duration asMilliSeconds
+	depth := 0.
+	deadline := Time millisecondClockValue + limits duration asMilliSeconds.
+	maximumMemory := self usedMemory + limits maximumMemory
 ]
 
 { #category : 'initialization' }
@@ -545,7 +571,7 @@ JinjaRun >> slice: aValue from: start to: stop by: step [
 		  in: self
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaRun >> softTextOf: aValue [
 	"Answer the value when it is a string, safe or not, and its text otherwise."
 
@@ -589,6 +615,7 @@ JinjaRun >> templateFor: aValue [
 { #category : 'values' }
 JinjaRun >> textOf: aValue [
 
+	self tick.
 	^ aValue jinjaType textOf: aValue in: self
 ]
 
@@ -600,10 +627,11 @@ JinjaRun >> textOf: aTemplate in: aContext [
 
 { #category : 'limits' }
 JinjaRun >> tick [
-	"Something that a template can repeat has been done once more."
+	"Something that a template can repeat is about to be done. It must end soon by itself, because nothing stops it."
 
-	ticks := ticks + 1.
-	ticks >= 200 ifTrue: [ self checkTime ]
+	Time millisecondClockValue > deadline ifTrue: [
+		JinjaLimitError signal: ('the rendering takes more than {1}' format: { limits duration humanReadablePrintString }) ].
+	self usedMemory > maximumMemory ifTrue: [ self checkMemory ]
 ]
 
 { #category : 'elements' }
@@ -642,6 +670,15 @@ JinjaRun >> unsafeAttribute: aString of: aValue [
 		  errorClass: JinjaSecurityError
 ]
 
+{ #category : 'limits' }
+JinjaRun >> usedMemory [
+	"Answer how many bytes the old objects of the image take, and those not collected yet. The virtual machine gives both numbers at once."
+
+	| virtualMachine |
+	virtualMachine := Smalltalk vm.
+	^ (virtualMachine parameterAt: 1) - (virtualMachine parameterAt: 54)
+]
+
 { #category : 'writing' }
 JinjaRun >> write: aString [
 
@@ -652,7 +689,9 @@ JinjaRun >> write: aString [
 JinjaRun >> writeValue: aValue [
 	"Write what a `call` or a `filter` block gives. Jinja does not make a string of it."
 
-	aValue jinjaType isText ifFalse: [
-		JinjaTypeError signal: ('sequence item 0: expected str instance, {1} found' format: { (aValue jinjaType nameOf: aValue) }) ].
-	output write: (self textOf: aValue)
+	| type |
+	type := aValue jinjaType.
+	type isText
+		ifTrue: [ output write: (self textOf: aValue) ]
+		ifFalse: [ output fail: ('sequence item 0: expected str instance, {1} found' format: { (type nameOf: aValue) }) ]
 ]

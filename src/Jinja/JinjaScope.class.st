@@ -108,6 +108,21 @@ JinjaScope >> capturedFor: aNode [
 		  yourself
 ]
 
+{ #category : 'binding' }
+JinjaScope >> checkConstants: nodes with: aBlock [
+	"Evaluate the block with the value of each node and with the run, up to the first node that is not constant. Jinja computes them before the template is rendered, so an error of the block is an error of the template."
+
+	isVolatile ifTrue: [ ^ self ].
+	nodes do: [ :each |
+			| frame value |
+			each isConstant ifFalse: [ ^ self ].
+			frame := binder foldingFrameEscaping: isEscaping.
+			value := [ each valueIn: frame ]
+				         on: JinjaError
+				         do: [ ^ self ].
+			aBlock value: value value: frame run ]
+]
+
 { #category : 'accessing' }
 JinjaScope >> checksExtends [
 
@@ -125,7 +140,7 @@ JinjaScope >> constantTextOf: aNode [
 
 	| frame value finalize |
 	aNode isConstant ifFalse: [ ^ nil ].
-	finalize := binder environment finalize.
+	finalize := binder environment finalizeBlock.
 	(finalize isNotNil and: [ finalize wantsContext ]) ifTrue: [ ^ nil ].
 	frame := binder foldingFrameEscaping: isEscaping.
 	^ [
@@ -157,21 +172,21 @@ JinjaScope >> error: aString at: aNode class: anErrorClass [
 JinjaScope >> fold: aNode [
 	"Compute an expression whose parts are constant. When that fails, it must fail while the template is rendered, so the node stays."
 
-	| value |
+	| value type |
 	value := [ aNode valueIn: (binder foldingFrameEscaping: isEscaping) ]
 		         on: JinjaError
 		         do: [ ^ aNode ].
-	value jinjaType canFold ifTrue: [ ^ (JinjaConstantNode at: aNode) value: value ].
-	^ (value jinjaType canRepeat: value)
-		  ifTrue: [ (JinjaRepeatedNode at: aNode) node: aNode ]
-		  ifFalse: [ aNode ]
+	type := value jinjaType.
+	type canFold ifTrue: [ ^ (JinjaConstantNode at: aNode) value: value ].
+	(type canRepeat: value) ifTrue: [ aNode beRepeated ].
+	^ (JinjaRepeatedNode at: aNode) node: aNode
 ]
 
 { #category : 'accessing' }
 JinjaScope >> hiddenIndexNamed: aString [
 	"Answer a place that no name in a template can reach."
 
-	^ (self routine variableNamed: '<' , aString , '>' level: symbols level) index
+	^ (self routine variableNamed: (String streamContents: [ :stream | stream << '<' << aString << '>' ]) level: symbols level) index
 ]
 
 { #category : 'accessing' }
@@ -321,7 +336,7 @@ JinjaScope >> printerOf: aNode [
 				         isEscaping
 					         ifTrue: [ JinjaEscapedPrintNode ]
 					         ifFalse: [ JinjaPrintNode ] ].
-	value := binder environment finalize ifNil: [ aNode ] ifNotNil: [ (JinjaFinalizeNode at: aNode) node: aNode ].
+	value := binder environment finalizeBlock ifNil: [ aNode ] ifNotNil: [ (JinjaFinalizeNode at: aNode) node: aNode ].
 	^ (class at: aNode) node: value
 ]
 

@@ -31,7 +31,7 @@ JinjaDictView >> elementFor: aKey [
 	self subclassResponsibility
 ]
 
-{ #category : 'comparing' }
+{ #category : 'template' }
 JinjaDictView >> equals: aValue in: aRun [
 
 	self == aValue ifTrue: [ ^ true ].
@@ -60,7 +60,7 @@ JinjaDictView >> isSized [
 	^ true
 ]
 
-{ #category : 'accessing' }
+{ #category : 'template' }
 JinjaDictView >> iteratorIn: aRun [
 
 	| keys |
@@ -73,7 +73,7 @@ JinjaDictView >> iteratorIn: aRun [
 				  ifFalse: [ self elementFor: key ] ]
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaDictView >> printTemplateOn: aStream in: aRun [
 
 	aStream
@@ -95,7 +95,7 @@ JinjaDictView >> setDictionary: aDictionary [
 	dictionary := aDictionary
 ]
 
-{ #category : 'accessing' }
+{ #category : 'template' }
 JinjaDictView >> sizeIn: aRun [
 
 	^ dictionary size

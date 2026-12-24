@@ -20,7 +20,7 @@ JinjaBlockReference class >> to: aString at: anInteger in: aContext [
 	^ self new setName: aString index: anInteger context: aContext
 ]
 
-{ #category : 'calling' }
+{ #category : 'template' }
 JinjaBlockReference >> call: arguments keywords: keywords in: aFrame [
 
 	| run text |
@@ -43,6 +43,12 @@ JinjaBlockReference >> name [
 
 	<jinjaAttribute: 'name'>
 	^ name
+]
+
+{ #category : 'accessing' }
+JinjaBlockReference >> pythonModule [
+
+	^ 'jinja2.runtime.'
 ]
 
 { #category : 'initialization' }

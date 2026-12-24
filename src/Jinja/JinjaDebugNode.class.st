@@ -15,7 +15,7 @@ JinjaDebugNode >> bindIn: aScope [
 	^ self
 ]
 
-{ #category : 'evaluating' }
+{ #category : 'running' }
 JinjaDebugNode >> valueIn: aFrame [
 
 	| environment values |

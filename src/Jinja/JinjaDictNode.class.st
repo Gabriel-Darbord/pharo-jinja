@@ -18,7 +18,20 @@ JinjaDictNode >> bindIn: aScope [
 	"A template may change a dictionary, so that each rendering needs a new one."
 
 	keys := keys collect: [ :each | each bindIn: aScope ].
-	values := values collect: [ :each | each bindIn: aScope ]
+	values := values collect: [ :each | each bindIn: aScope ].
+	self checkKeysIn: aScope
+]
+
+{ #category : 'binding' }
+JinjaDictNode >> checkKeysIn: aScope [
+	"Jinja computes the pairs before the template is rendered, up to the first one that is not constant."
+
+	| pairs |
+	pairs := OrderedCollection new.
+	keys with: values do: [ :key :value |
+			value isConstant ifFalse: [ ^ aScope checkConstants: pairs with: [ :each :run | each jinjaType keyOf: each ] ].
+			pairs addLast: key ].
+	aScope checkConstants: pairs with: [ :each :run | each jinjaType keyOf: each ]
 ]
 
 { #category : 'enumerating' }
@@ -53,7 +66,7 @@ JinjaDictNode >> kindName [
 	^ 'dict'
 ]
 
-{ #category : 'evaluating' }
+{ #category : 'running' }
 JinjaDictNode >> valueIn: aFrame [
 
 	| dictionary |

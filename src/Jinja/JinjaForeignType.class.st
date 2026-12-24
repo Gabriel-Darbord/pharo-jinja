@@ -19,6 +19,18 @@ JinjaForeignType >> attribute: aString of: aValue in: aRun [
 		  ifFalse: [ value ]
 ]
 
+{ #category : 'members' }
+JinjaForeignType >> callMethod: aString of: aValue with: arguments keywords: keywords in: aFrame [
+	"Pharo has no difference between an attribute and a method without arguments, so `person.name` and `person.name()` are the same."
+
+	| value |
+	(arguments isEmpty and: [ keywords isEmpty ]) ifFalse: [ ^ JinjaMissing ].
+	value := aFrame run environment policy attribute: aString of: aValue.
+	^ (value == JinjaMissing or: [ value jinjaType isCallable: value ])
+		  ifTrue: [ JinjaMissing ]
+		  ifFalse: [ value ]
+]
+
 { #category : 'comparing' }
 JinjaForeignType >> does: aValue equal: anotherValue in: aRun [
 
@@ -31,7 +43,7 @@ JinjaForeignType >> nameOf: aValue [
 	^ aValue class name
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaForeignType >> print: aValue on: aStream in: aRun [
 
 	aStream print: aValue

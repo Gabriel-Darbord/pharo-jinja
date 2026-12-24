@@ -102,7 +102,7 @@ JinjaForNode >> childrenDo: aBlock [
 	aBlock value: iterable.
 	body do: aBlock.
 	otherwise do: aBlock.
-	test ifNotNil: aBlock
+	test ifNotNil: [ aBlock value: test ]
 ]
 
 { #category : 'binding' }

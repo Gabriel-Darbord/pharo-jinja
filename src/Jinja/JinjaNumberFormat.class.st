@@ -1,11 +1,13 @@
 "
 I write numbers for JinjaPercentField and JinjaFormatSpec: with a sign, a prefix, groups of digits, and zeros in front.
 
-	JinjaNumberFormat new
-		grouping: $,;
-		precision: 2;
-		type: $f;
-		textOf: 1234.5 width: 0. ""'1,234.50'""
+```smalltalk
+JinjaNumberFormat new
+	grouping: $,;
+	precision: 2;
+	type: $f;
+	textOf: 1234.5 width: 0. ""'1,234.50'""
+```
 "
 Class {
 	#name : 'JinjaNumberFormat',
@@ -76,7 +78,7 @@ JinjaNumberFormat >> group: aString width: anInteger [
 	rest := aString allButFirst: size.
 	grouped := self groupsOf: digits.
 	[ digits isNotEmpty and: [ grouped size + rest size < anInteger ] ] whileTrue: [
-			digits := digits padLeftTo: digits size + (anInteger - grouped size - rest size * 3 // 4 max: 1) with: $0.
+			digits := digits padLeftTo: digits size + ((anInteger - grouped size - rest size) * 3 // 4 max: 1) with: $0.
 			grouped := self groupsOf: digits ].
 	^ grouped , rest
 ]
@@ -168,7 +170,9 @@ JinjaNumberFormat >> shortTextOf: aFloat digits: anInteger [
 		        ifTrue: [ JinjaFloats exponential: aFloat digits: anInteger ]
 		        ifFalse: [ JinjaFloats general: aFloat digits: anInteger keepZeros: isAlternate ].
 	^ (isAlternate and: [ (text includes: $.) not and: [ aFloat isInfinite not and: [ aFloat isNaN not ] ] ])
-		  ifTrue: [ (text copyUpTo: $e) , '.' , (text copyFrom: (text copyUpTo: $e) size + 1 to: text size) ]
+		  ifTrue: [
+				  String streamContents: [ :stream |
+					  stream << (text copyUpTo: $e) << '.' << (text copyFrom: (text copyUpTo: $e) size + 1 to: text size) ] ]
 		  ifFalse: [ text ]
 ]
 

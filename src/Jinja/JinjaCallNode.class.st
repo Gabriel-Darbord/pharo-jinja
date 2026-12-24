@@ -13,12 +13,24 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'running' }
+JinjaCallNode >> apply: aValue with: values keywords: named in: aFrame [
+	"Call the value of my node."
+
+	^ self
+		  call: aValue
+		  with: values
+		  keywords: named
+		  in: aFrame
+]
+
 { #category : 'binding' }
 JinjaCallNode >> bindIn: aScope [
 
 	seesLoop := aScope isLoop.
 	seesBlock := aScope isBlock.
-	^ self bindPartsIn: aScope
+	self bindPartsIn: aScope.
+	^ node attributeNode ifNil: [ self ] ifNotNil: [ :attribute | (JinjaMethodCallNode at: self) setFrom: self attribute: attribute ]
 ]
 
 { #category : 'private' }
@@ -69,31 +81,31 @@ JinjaCallNode >> seesLoop [
 	^ seesLoop
 ]
 
-{ #category : 'evaluating' }
+{ #category : 'running' }
 JinjaCallNode >> valueIn: aFrame [
 
-	| callee values |
-	callee := node valueIn: aFrame.
+	| value values |
+	value := node valueIn: aFrame.
 	values := self argumentsIn: aFrame.
 	^ self
-		  call: callee
+		  apply: value
 		  with: values
 		  keywords: (self keywordsIn: aFrame)
 		  in: aFrame
 ]
 
-{ #category : 'evaluating' }
+{ #category : 'running' }
 JinjaCallNode >> valueIn: aFrame caller: aMacro [
 	"Call something for a `call` block, whose body is the macro."
 
-	| callee values named |
-	callee := node valueIn: aFrame.
+	| value values named |
+	value := node valueIn: aFrame.
 	values := self argumentsIn: aFrame.
 	named := self keywordsIn: aFrame.
 	(named anySatisfy: [ :each | each key = 'caller' ]) ifTrue: [
 		JinjaTypeError signal: 'got multiple values for keyword argument ''caller''' ].
 	^ self
-		  call: callee
+		  apply: value
 		  with: values
 		  keywords: (named copyWith: 'caller' -> aMacro)
 		  in: aFrame

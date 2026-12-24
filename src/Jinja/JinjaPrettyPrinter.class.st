@@ -35,13 +35,22 @@ JinjaPrettyPrinter >> is: aValue before: anotherValue [
 		  do: [ (aValue jinjaType nameOf: aValue) < (anotherValue jinjaType nameOf: anotherValue) ]
 ]
 
-{ #category : 'private' }
+{ #category : 'testing' }
+JinjaPrettyPrinter >> isPlain: aValue [
+	"A group of `groupby` has its own way to print itself in Python, which `pprint` leaves alone."
+
+	| type |
+	type := aValue jinjaType.
+	^ type == JinjaGroupType instance or: [ (type isMapping or: [ type isJsonArray ]) not ]
+]
+
+{ #category : 'printing' }
 JinjaPrettyPrinter >> lineFor: aValue [
 	"Answer the value on one line, with the keys of dictionaries sorted."
 
 	| type text |
+	(self isPlain: aValue) ifTrue: [ ^ run printOf: aValue ].
 	type := aValue jinjaType.
-	(type isMapping or: [ type isJsonArray ]) ifFalse: [ ^ run printOf: aValue ].
 	(open anySatisfy: [ :each | each == aValue ]) ifTrue: [ ^ '<Recursion on {1}>' format: { type name } ].
 	self nested: aValue do: [
 			text := type isMapping
@@ -56,8 +65,9 @@ JinjaPrettyPrinter >> lineForDictionary: aValue [
 
 	| parts |
 	parts := (self sortedPairsOf: aValue) collect: [ :each |
-		         (self lineFor: each key asJinjaValue) , ': ' , (self lineFor: each value asJinjaValue) ].
-	^ '{' , (', ' join: parts) , '}'
+			         String streamContents: [ :line |
+				         line << (self lineFor: each key asJinjaValue) << ': ' << (self lineFor: each value asJinjaValue) ] ].
+	^ String streamContents: [ :line | line << '{' << (', ' join: parts) << '}' ]
 ]
 
 { #category : 'private' }
@@ -178,7 +188,7 @@ JinjaPrettyPrinter >> write: aValue indent: indent allowance: allowance [
 	text size <= (self class maximumWidth - indent - allowance) ifTrue: [ ^ stream nextPutAll: text ].
 	(type isText and: [ type isMarkup not ]) ifTrue: [ ^ self writeString: (run textOf: aValue) indent: indent allowance: allowance ].
 	type isMapping ifTrue: [ ^ self writeDictionary: aValue indent: indent allowance: allowance ].
-	type brackets ifNil: [ ^ stream nextPutAll: text ].
+	(type brackets isNil or: [ type == JinjaGroupType instance ]) ifTrue: [ ^ stream nextPutAll: text ].
 	self writeElementsOf: aValue indent: indent allowance: allowance
 ]
 

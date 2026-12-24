@@ -1,10 +1,12 @@
 "
 I read numbers from strings as `int` and `float` of Python do, with spaces around, with underscores between digits, and with the digits of all alphabets. I answer nil for a string that is no number.
 
-	JinjaNumberText integerIn: ' 1_000 ' base: 10. ""1000""
-	JinjaNumberText integerIn: '0xff' base: 16. ""255""
-	JinjaNumberText floatIn: '1e3'. ""1000.0""
-	JinjaNumberText floatIn: 'one'. ""nil""
+```smalltalk
+JinjaNumberText integerIn: ' 1_000 ' base: 10. ""1000""
+JinjaNumberText integerIn: '0xff' base: 16. ""255""
+JinjaNumberText floatIn: '1e3'. ""1000.0""
+JinjaNumberText floatIn: 'one'. ""nil""
+```
 "
 Class {
 	#name : 'JinjaNumberText',
@@ -56,6 +58,7 @@ JinjaNumberText class >> digitsIn: aString base: aBase [
 	(digits size > 4300 and: [ aBase isPowerOfTwo not ]) ifTrue: [
 			JinjaValueError signal:
 				('Exceeds the limit (4300 digits) for integer string conversion: value has {1} digits' format: { digits size }) ].
+	digits size > 100000 ifTrue: [ JinjaLimitError signal: 'an integer has more than 100000 digits' ].
 	^ Integer readFrom: digits asUppercase base: aBase
 ]
 

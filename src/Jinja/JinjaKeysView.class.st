@@ -1,5 +1,5 @@
 "
-I am one of the views of a dictionary: its keys, its values, or pairs of both.
+I am what `keys()` of a dictionary answers. I compare and combine as a set does, as in Python.
 "
 Class {
 	#name : 'JinjaKeysView',
@@ -15,7 +15,7 @@ JinjaKeysView >> elementFor: aKey [
 	^ aKey
 ]
 
-{ #category : 'testing' }
+{ #category : 'template' }
 JinjaKeysView >> includes: aValue in: aRun [
 
 	^ dictionary jinjaType does: dictionary contain: aValue in: aRun
@@ -25,4 +25,10 @@ JinjaKeysView >> includes: aValue in: aRun [
 JinjaKeysView >> pythonName [
 
 	^ 'dict_keys'
+]
+
+{ #category : 'accessing' }
+JinjaKeysView >> reverseIteratorName [
+
+	^ 'dict_reversekeyiterator'
 ]

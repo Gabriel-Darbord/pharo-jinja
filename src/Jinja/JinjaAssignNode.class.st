@@ -7,7 +7,6 @@ Class {
 	#instVars : [
 		'target',
 		'node',
-		'namespaces',
 		'publication'
 	],
 	#category : 'Jinja-Nodes',

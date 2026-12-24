@@ -1,11 +1,12 @@
 "
 I add the tag `debug`, which writes the variables, the filters and the tests that a template can use. Python calls me `jinja2.ext.debug`.
 
-	((JinjaEnvironment new
-		addExtension: JinjaDebugging new;
-		templateFromString: '{% debug %}') render: { 'user' -> 'Ada' })
-		includesSubstring: '''user'': ''Ada'''.
-		""true""
+```smalltalk
+| environment |
+environment := JinjaEnvironment new addExtension: JinjaDebugging new; yourself.
+((environment templateFromString: '{% debug %}') render: { 'price' -> 5 }) includesSubstring: 'price'.
+	""true""
+```
 "
 Class {
 	#name : 'JinjaDebugging',

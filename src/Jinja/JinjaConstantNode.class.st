@@ -30,7 +30,7 @@ JinjaConstantNode >> kindName [
 	^ 'const'
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 JinjaConstantNode >> value [
 
 	^ value

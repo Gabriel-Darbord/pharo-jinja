@@ -11,7 +11,7 @@ Class {
 	#tag : 'Types'
 }
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaMappingType >> at: aKey of: aValue in: aRun [
 	"Jinja does not mind a key that can not be one."
 
@@ -57,7 +57,7 @@ JinjaMappingType >> dictionary: aValue fromKeys: keys value: anotherValue in: aR
 	^ copy
 ]
 
-{ #category : 'comparing' }
+{ #category : 'collections' }
 JinjaMappingType >> does: aValue contain: anotherValue in: aRun [
 
 	self in: aValue at: anotherValue ifAbsent: [ ^ false ].
@@ -67,16 +67,15 @@ JinjaMappingType >> does: aValue contain: anotherValue in: aRun [
 { #category : 'comparing' }
 JinjaMappingType >> does: aValue equal: anotherValue in: aRun [
 
-	| type |
-	type := anotherValue jinjaType.
-	^ (type isMapping and: [ aValue size = anotherValue size ]) and: [
-			  aRun nest: [
-					  aValue keys allSatisfy: [ :key |
-							  self
-								  is: key
-								  of: aValue
-								  sameIn: anotherValue
-								  run: aRun ] ] ]
+	^ anotherValue jinjaType isMapping and: [
+			  aValue size = anotherValue size and: [
+					  aRun nest: [
+							  aValue keys allSatisfy: [ :key |
+									  self
+										  is: key
+										  of: aValue
+										  sameIn: anotherValue
+										  run: aRun ] ] ] ]
 ]
 
 { #category : 'accessing' }
@@ -123,10 +122,10 @@ JinjaMappingType >> isSized: aValue [
 	^ true
 ]
 
-{ #category : 'testing' }
+{ #category : 'values' }
 JinjaMappingType >> isTrue: aValue in: aRun [
 
-	^ aValue size > 0
+	^ aValue isNotEmpty
 ]
 
 { #category : 'methods' }
@@ -136,7 +135,7 @@ JinjaMappingType >> itemsOf: aValue in: aRun [
 	^ JinjaItemsView on: aValue
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaMappingType >> iteratorOf: aValue in: aRun [
 
 	| keys size position |
@@ -151,7 +150,7 @@ JinjaMappingType >> iteratorOf: aValue in: aRun [
 				  ifFalse: [ (keys at: position) asJinjaValue ] ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'values' }
 JinjaMappingType >> keyOf: aValue [
 
 	self failUnhashable: aValue
@@ -174,7 +173,7 @@ JinjaMappingType >> name [
 JinjaMappingType >> of: aDictionary at: aKey setDefault: aValue in: aRun [
 
 	<jinjaMutator: 'setdefault' arguments: #( key #( default nil ) #/ )>
-	^ aDictionary at: aKey ifAbsent: [ aDictionary at: aKey put: aValue ]
+	^ aDictionary at: aKey ifAbsentPut: aValue
 ]
 
 { #category : 'methods' }
@@ -207,13 +206,13 @@ JinjaMappingType >> popItemOf: aDictionary in: aRun [
 
 	<jinjaMutator: 'popitem' arguments: #(  )>
 	| last |
-	aDictionary size = 0 ifTrue: [ JinjaKeyError signal: 'popitem(): dictionary is empty' ].
+	aDictionary ifEmpty: [ JinjaKeyError signal: 'popitem(): dictionary is empty' ].
 	last := aDictionary associations last.
 	aDictionary removeKey: last key ifAbsent: [ ].
 	^ JinjaTuple with: last key with: last value
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaMappingType >> print: aValue on: aStream in: aRun [
 
 	aRun
@@ -232,15 +231,28 @@ JinjaMappingType >> print: aValue on: aStream in: aRun [
 ]
 
 { #category : 'accessing' }
+JinjaMappingType >> reverseIteratorNameOf: aValue [
+
+	^ 'dict_reversekeyiterator'
+]
+
+{ #category : 'accessing' }
 JinjaMappingType >> reversedElementsOf: aValue in: aRun [
 
 	^ aValue keys asArray reversed collect: [ :each | each asJinjaValue ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaMappingType >> sizeOf: aValue in: aRun [
 
 	^ aValue size
+]
+
+{ #category : 'collections' }
+JinjaMappingType >> slice: aValue from: start to: stop by: step in: aRun [
+	"Python looks for a key that is the slice."
+
+	JinjaKeyError signal: (aRun printOf: (JinjaSlice from: start to: stop by: step))
 ]
 
 { #category : 'methods' }

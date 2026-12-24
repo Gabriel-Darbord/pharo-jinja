@@ -1,5 +1,5 @@
 "
-I am one of the views of a dictionary: its keys, its values, or pairs of both.
+I am what `items()` of a dictionary answers: a tuple of the key and the value for each element.
 "
 Class {
 	#name : 'JinjaItemsView',
@@ -19,4 +19,10 @@ JinjaItemsView >> elementFor: aKey [
 JinjaItemsView >> pythonName [
 
 	^ 'dict_items'
+]
+
+{ #category : 'accessing' }
+JinjaItemsView >> reverseIteratorName [
+
+	^ 'dict_reverseitemiterator'
 ]

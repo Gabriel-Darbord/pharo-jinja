@@ -14,7 +14,7 @@ Class {
 	#package : 'Jinja-Comparison'
 }
 
-{ #category : 'values' }
+{ #category : 'template' }
 JinjaCaseObject >> attribute: aString in: aRun [
 
 	^ (attributes at: aString ifAbsent: [ ^ super attribute: aString in: aRun ]) asJinjaValue
@@ -26,7 +26,7 @@ JinjaCaseObject >> attributes: aDictionary [
 	attributes := aDictionary
 ]
 
-{ #category : 'values' }
+{ #category : 'template' }
 JinjaCaseObject >> call: arguments keywords: keywords in: aFrame [
 
 	^ function
@@ -48,19 +48,19 @@ JinjaCaseObject >> initialize [
 	text := 'object'
 ]
 
-{ #category : 'values' }
+{ #category : 'testing' }
 JinjaCaseObject >> isCallable [
 
 	^ function isNotNil
 ]
 
-{ #category : 'values' }
+{ #category : 'testing' }
 JinjaCaseObject >> isIndexed [
 
 	^ items isNotNil
 ]
 
-{ #category : 'values' }
+{ #category : 'template' }
 JinjaCaseObject >> itemAt: aValue in: aRun [
 
 	^ items ifNil: [ super itemAt: aValue in: aRun ] ifNotNil: [ (items value: aValue) asJinjaValue ]
@@ -73,13 +73,13 @@ JinjaCaseObject >> items: aBlock [
 	items := aBlock
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaCaseObject >> printTemplateOn: aStream in: aRun [
 
 	aStream nextPutAll: text
 ]
 
-{ #category : 'printing' }
+{ #category : 'accessing' }
 JinjaCaseObject >> pythonName [
 
 	^ 'object'

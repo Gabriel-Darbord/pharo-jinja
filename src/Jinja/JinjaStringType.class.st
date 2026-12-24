@@ -21,7 +21,7 @@ JinjaStringType >> add: aValue with: anotherValue in: aRun [
 	^ left , right
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> argument: aValue in: aRun [
 	"Answer the string of an argument that becomes a part of the result."
 
@@ -68,7 +68,7 @@ JinjaStringType >> codeOfKey: aValue [
 	^ (type stringOf: aValue) first asInteger
 ]
 
-{ #category : 'elements' }
+{ #category : 'accessing' }
 JinjaStringType >> copyOf: aValue at: aRange [
 
 	| string |
@@ -79,7 +79,7 @@ JinjaStringType >> copyOf: aValue at: aRange [
 			   String new: aRange size streamContents: [ :stream | aRange do: [ :each | stream nextPut: (string at: each + 1) ] ] ])
 ]
 
-{ #category : 'comparing' }
+{ #category : 'collections' }
 JinjaStringType >> does: aValue contain: anotherValue in: aRun [
 
 	| type |
@@ -137,13 +137,13 @@ JinjaStringType >> does: aValue start: aPart from: start to: stop in: aRun [
 		   run: aRun) ifNil: [ false ]
 ]
 
-{ #category : 'elements' }
+{ #category : 'accessing' }
 JinjaStringType >> elementAt: anIndex of: aValue [
 
 	^ self result: ((self stringOf: aValue) at: anIndex) asString
 ]
 
-{ #category : 'elements' }
+{ #category : 'accessing' }
 JinjaStringType >> elementsOf: aValue [
 
 	^ self stringOf: aValue
@@ -167,7 +167,7 @@ JinjaStringType >> expandTabs: aValue to: aSize in: aRun [
 	^ self result: (JinjaText expandTabs: string to: size)
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> fillArgument: aValue in: aRun [
 
 	| text |
@@ -176,7 +176,7 @@ JinjaStringType >> fillArgument: aValue in: aRun [
 	^ text first
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> floatFrom: aValue in: aRun [
 
 	| text |
@@ -299,6 +299,24 @@ JinjaStringType >> in: aValue from: start to: stop do: aBlock run: aRun [
 	^ first > last ifFalse: [ aBlock value: string value: first + 1 value: last ]
 ]
 
+{ #category : 'methods of Python' }
+JinjaStringType >> in: aValue occurrencesOf: aPart from: start to: stop run: aRun [
+
+	<jinjaMethod: 'count' arguments: #( sub #( start nil ) #( end nil ) #/ )>
+	| part |
+	aPart jinjaType isText ifFalse: [ self fail: 'count() argument 1 must be str, not {1}' with: (aPart jinjaType nameOf: aPart) ].
+	part := self plainArgument: aPart in: aRun.
+	^ (self
+		   in: aValue
+		   from: start
+		   to: stop
+		   do: [ :string :first :last |
+				   part isEmpty
+					   ifTrue: [ last - first + 2 ]
+					   ifFalse: [ (JinjaText indexesOf: part in: (string copyFrom: first to: last) limit: -1) size ] ]
+		   run: aRun) ifNil: [ 0 ]
+]
+
 { #category : 'methods - changing' }
 JinjaStringType >> in: aValue replace: aPart with: aReplacement limit: aCount in: aRun [
 
@@ -308,7 +326,7 @@ JinjaStringType >> in: aValue replace: aPart with: aReplacement limit: aCount in
 	old := self plainArgument: aPart in: aRun.
 	new := self argument: aReplacement in: aRun.
 	indexes := JinjaText indexesOf: old in: string limit: (aRun integer: aCount).
-	size := new size - old size * indexes size + string size.
+	size := (new size - old size) * indexes size + string size.
 	aRun checkSize: size.
 	next := 1.
 	^ self result: (String new: size streamContents: [ :stream |
@@ -338,7 +356,7 @@ JinjaStringType >> in: aValue tableFrom: aSource to: aTarget without: characters
 	^ table
 ]
 
-{ #category : 'methods - searching' }
+{ #category : 'methods' }
 JinjaStringType >> indexIn: aValue of: aPart from: start to: stop run: aRun [
 
 	<jinjaMethod: 'index' arguments: #( sub #( start nil ) #( end nil ) #/ )>
@@ -350,7 +368,7 @@ JinjaStringType >> indexIn: aValue of: aPart from: start to: stop run: aRun [
 			   in: aRun)
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> integerFrom: aValue base: anInteger in: aRun [
 
 	| text |
@@ -361,7 +379,7 @@ JinjaStringType >> integerFrom: aValue base: anInteger in: aRun [
 						   (JinjaText quote: text) }) ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> integerFrom: aValue in: aRun [
 
 	^ self integerFrom: aValue base: 10 in: aRun
@@ -513,7 +531,7 @@ JinjaStringType >> join: aValue with: elements in: aRun [
 	^ self result: (aRun join: parts)
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> keyOf: aValue [
 
 	^ self stringOf: aValue
@@ -557,23 +575,6 @@ JinjaStringType >> modulo: aValue with: anotherValue in: aRun [
 JinjaStringType >> name [
 
 	^ 'str'
-]
-
-{ #category : 'methods - searching' }
-JinjaStringType >> occurrencesOf: aPart in: aValue from: start to: stop run: aRun [
-
-	<jinjaMethod: 'count' arguments: #( sub #( start nil ) #( end nil ) #/ )>
-	| part |
-	part := self plainArgument: aPart in: aRun.
-	^ (self
-		   in: aValue
-		   from: start
-		   to: stop
-		   do: [ :string :first :last |
-				   part isEmpty
-					   ifTrue: [ last - first + 2 ]
-					   ifFalse: [ (JinjaText indexesOf: part in: (string copyFrom: first to: last) limit: -1) size ] ]
-		   run: aRun) ifNil: [ 0 ]
 ]
 
 { #category : 'methods - padding' }
@@ -686,7 +687,7 @@ JinjaStringType >> partsOf: aValue at: anIndex size: aSize [
 		  with: (self result: (string allButFirst: anIndex + aSize - 1))
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> plainArgument: aValue in: aRun [
 
 	| type |
@@ -695,13 +696,13 @@ JinjaStringType >> plainArgument: aValue in: aRun [
 	^ type stringOf: aValue
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> print: aValue on: aStream in: aRun [
 
 	JinjaText quote: (self stringOf: aValue) on: aStream
 ]
 
-{ #category : 'elements' }
+{ #category : 'operators' }
 JinjaStringType >> repeat: aValue times: anInteger [
 
 	| string |
@@ -710,20 +711,20 @@ JinjaStringType >> repeat: aValue times: anInteger [
 		  (String new: string size * anInteger streamContents: [ :stream | anInteger timesRepeat: [ stream nextPutAll: string ] ])
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> result: aString [
 	"Answer the value for the text that a method of mine has made."
 
 	^ aString
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> results: strings [
 
 	^ JinjaList withAll: (strings collect: [ :each | self result: each ])
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> separatorArgument: aValue in: aRun [
 
 	| text |
@@ -749,7 +750,7 @@ JinjaStringType >> splitBack: aValue by: aSeparator limit: aCount in: aRun [
 		  (JinjaText splitBack: (self stringOf: aValue) by: (self separatorArgument: aSeparator in: aRun) limit: (aRun integer: aCount))
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> stringOf: aValue [
 	"Answer a string of Pharo. The value may be a symbol."
 
@@ -809,7 +810,7 @@ JinjaStringType >> swapCase: aValue in: aRun [
 	^ self result: (JinjaUnicode swapCase: (self stringOf: aValue))
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaStringType >> textOf: aValue in: aRun [
 
 	^ self stringOf: aValue
@@ -829,6 +830,7 @@ JinjaStringType >> translate: aValue with: aTable in: aRun [
 	^ self result: (String streamContents: [ :stream |
 				   (self stringOf: aValue) do: [ :each |
 						   | found |
+						   aRun checkPositionOf: stream.
 						   found := aTable jinjaType at: each asInteger of: aTable in: aRun.
 						   found == JinjaMissing
 							   ifTrue: [ stream nextPut: each ]

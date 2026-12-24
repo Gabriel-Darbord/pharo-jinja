@@ -35,7 +35,7 @@ JinjaOperator class >> operators [
 			  Operators ]
 ]
 
-{ #category : 'evaluating' }
+{ #category : 'computing' }
 JinjaOperator >> apply: aValue with: anotherValue in: aRun [
 
 	| result |
@@ -50,11 +50,24 @@ JinjaOperator >> apply: aValue with: anotherValue in: aRun [
 		          with: anotherValue
 		          with: aValue
 		          with: aRun.
-	result == JinjaMissing ifFalse: [ ^ result ].
-	JinjaTypeError signal: ('unsupported operand type(s) for {1}: {2} and {3}' format: {
-				 symbol.
-				 (JinjaText quote: (aValue jinjaType nameOf: aValue)).
-				 (JinjaText quote: (anotherValue jinjaType nameOf: anotherValue)) })
+	result == JinjaMissing ifTrue: [ self refuse: aValue with: anotherValue ].
+	^ result
+]
+
+{ #category : 'computing' }
+JinjaOperator >> refuse: aValue with: anotherValue [
+
+	| type anotherType message |
+	type := aValue jinjaType.
+	anotherType := anotherValue jinjaType.
+	symbol = #+ ifTrue: [ message := type refusalToAdd: anotherValue ].
+	symbol = #* ifTrue: [
+		message := (type refusalToMultiplyWith: anotherValue) ifNil: [ anotherType refusalToMultiplyWith: aValue ] ].
+	JinjaTypeError signal: (message ifNil: [
+			 'unsupported operand type(s) for {1}: {2} and {3}' format: {
+					 symbol.
+					 (JinjaText quote: (type nameOf: aValue)).
+					 (JinjaText quote: (anotherType nameOf: anotherValue)) } ])
 ]
 
 { #category : 'initialization' }

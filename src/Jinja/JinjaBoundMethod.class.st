@@ -53,12 +53,11 @@ JinjaBoundMethod >> member [
 { #category : 'template' }
 JinjaBoundMethod >> printTemplateOn: aStream in: aRun [
 
-	aStream
-		nextPutAll: '<built-in method ';
-		nextPutAll: member name;
-		nextPutAll: ' of ';
-		nextPutAll: receiver jinjaType name;
-		nextPutAll: ' object>'
+	receiver jinjaType
+		printMethod: member
+		of: receiver
+		on: aStream
+		in: aRun
 ]
 
 { #category : 'accessing' }

@@ -117,7 +117,7 @@ JinjaToken >> type: aSymbol value: anObject lineNumber: anInteger position: anIn
 	position := anIndex
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 JinjaToken >> value [
 
 	^ value

@@ -26,15 +26,3 @@ JinjaTestNode >> kindName [
 
 	^ 'test'
 ]
-
-{ #category : 'accessing' }
-JinjaTestNode >> name [
-
-	^ name
-]
-
-{ #category : 'accessing' }
-JinjaTestNode >> name: anObject [
-
-	name := anObject
-]

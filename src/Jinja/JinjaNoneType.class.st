@@ -21,7 +21,7 @@ JinjaNoneType >> describe: aValue [
 	^ 'None'
 ]
 
-{ #category : 'testing' }
+{ #category : 'values' }
 JinjaNoneType >> isTrue: aValue in: aRun [
 
 	^ false
@@ -33,13 +33,13 @@ JinjaNoneType >> name [
 	^ 'NoneType'
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaNoneType >> print: aValue on: aStream in: aRun [
 
 	aStream nextPutAll: 'None'
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaNoneType >> textOf: aValue in: aRun [
 
 	^ 'None'

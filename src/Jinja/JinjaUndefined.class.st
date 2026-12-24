@@ -1,3 +1,15 @@
+"
+I stand in a template for a name, an attribute or an element that does not exist. I am printed as nothing, I am false, and I have no elements. Everything else that a template does with me is a JinjaUndefinedError.
+
+My subclasses are stricter or milder. `JinjaEnvironment>>undefinedClass:` chooses one of us.
+
+```smalltalk
+(JinjaTemplate fromString: 'Hello {{ user }}!') render. ""'Hello !'""
+[ (JinjaTemplate fromString: 'Hello {{ user.name }}!') render ]
+	on: JinjaUndefinedError
+	do: [ :error | error messageText ]. ""'''user'' is undefined'""
+```
+"
 Class {
 	#name : 'JinjaUndefined',
 	#superclass : 'Object',
@@ -45,6 +57,13 @@ JinjaUndefined class >> named: aString [
 	^ self hint: nil object: JinjaMissing name: aString
 ]
 
+{ #category : 'comparing' }
+JinjaUndefined >> asKey [
+	"Answer what stands for me as a key of a dictionary."
+
+	^ self class
+]
+
 { #category : 'accessing' }
 JinjaUndefined >> attribute: aValue in: aRun [
 	"Answer an attribute or an element of me."
@@ -83,12 +102,18 @@ JinjaUndefined >> hint [
 ]
 
 { #category : 'testing' }
+JinjaUndefined >> isSafe [
+
+	^ false
+]
+
+{ #category : 'testing' }
 JinjaUndefined >> isTrueIn: aRun [
 
 	^ false
 ]
 
-{ #category : 'converting' }
+{ #category : 'accessing' }
 JinjaUndefined >> jinjaType [
 
 	^ JinjaUndefinedType instance

@@ -1,5 +1,5 @@
 "
-I am one of the views of a dictionary: its keys, its values, or pairs of both.
+I am what `values()` of a dictionary answers.
 "
 Class {
 	#name : 'JinjaValuesView',
@@ -25,4 +25,10 @@ JinjaValuesView >> isSetLike [
 JinjaValuesView >> pythonName [
 
 	^ 'dict_values'
+]
+
+{ #category : 'accessing' }
+JinjaValuesView >> reverseIteratorName [
+
+	^ 'dict_reversevalueiterator'
 ]

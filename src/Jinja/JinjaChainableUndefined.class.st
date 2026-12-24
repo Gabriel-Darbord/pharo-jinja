@@ -21,3 +21,10 @@ JinjaChainableUndefined >> attribute: aValue in: aRun [
 
 	^ self
 ]
+
+{ #category : 'testing' }
+JinjaChainableUndefined >> isSafe [
+	"The class of Python has the method `__html__`."
+
+	^ true
+]

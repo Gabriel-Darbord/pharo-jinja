@@ -8,12 +8,20 @@ Class {
 		'node',
 		'start',
 		'stop',
-		'step'
+		'step',
+		'isRepeated'
 	],
 	#category : 'Jinja-Nodes',
 	#package : 'Jinja',
 	#tag : 'Nodes'
 }
+
+{ #category : 'binding' }
+JinjaSliceNode >> beRepeated [
+
+	isRepeated := true.
+	super beRepeated
+]
 
 { #category : 'binding' }
 JinjaSliceNode >> bindIn: aScope [
@@ -33,6 +41,19 @@ JinjaSliceNode >> childrenDo: aBlock [
 		start.
 		stop.
 		step } do: [ :each | each ifNotNil: [ aBlock value: each ] ]
+]
+
+{ #category : 'initialization' }
+JinjaSliceNode >> initialize [
+
+	super initialize.
+	isRepeated := false
+]
+
+{ #category : 'testing' }
+JinjaSliceNode >> isConstant [
+
+	^ self hasConstantParts
 ]
 
 { #category : 'testing' }
@@ -97,20 +118,31 @@ JinjaSliceNode >> stop: anObject [
 
 { #category : 'binding' }
 JinjaSliceNode >> subscriptOf: aNode at: aToken [
+	"I am complete already when I stand between parentheses, as in `a[(b[1:])]`."
 
+	node ifNotNil: [ ^ super subscriptOf: aNode at: aToken ].
 	node := aNode
 ]
 
 { #category : 'running' }
 JinjaSliceNode >> valueIn: aFrame [
 
-	| value from to |
+	| value from to by |
 	value := node valueIn: aFrame.
 	from := start ifNotNil: [ start valueIn: aFrame ].
 	to := stop ifNotNil: [ stop valueIn: aFrame ].
-	^ aFrame run
-		  slice: value
-		  from: from
-		  to: to
-		  by: (step ifNotNil: [ step valueIn: aFrame ])
+	by := step ifNotNil: [ step valueIn: aFrame ].
+	^ isRepeated
+		  ifTrue: [
+				  aFrame run
+					  constantSlice: value
+					  from: from
+					  to: to
+					  by: by ]
+		  ifFalse: [
+				  aFrame run
+					  slice: value
+					  from: from
+					  to: to
+					  by: by ]
 ]

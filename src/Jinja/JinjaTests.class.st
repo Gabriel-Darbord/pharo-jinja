@@ -1,3 +1,11 @@
+"
+I hold the tests of Jinja 3.1.6, which come after the word `is`. Each one is a method whose pragma has the name and the arguments that a template uses.
+
+```smalltalk
+(JinjaTemplate fromString: '{{ 9 is divisibleby 3 }} {{ nothing is defined }}') render.
+	""'True False'""
+```
+"
 Class {
 	#name : 'JinjaTests',
 	#superclass : 'JinjaCallables',

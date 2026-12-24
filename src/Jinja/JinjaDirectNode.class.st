@@ -56,11 +56,12 @@ JinjaDirectNode >> selector: anObject [
 	selector := anObject
 ]
 
-{ #category : 'evaluating' }
+{ #category : 'running' }
 JinjaDirectNode >> valueIn: aFrame [
 
 	| values |
 	values := Array new: arguments size.
 	1 to: values size do: [ :index | values at: index put: ((arguments at: index) valueIn: aFrame) ].
+	aFrame run tick.
 	^ (self receiverIn: aFrame context) perform: selector withArguments: values
 ]

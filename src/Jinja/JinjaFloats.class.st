@@ -2,10 +2,12 @@
 I read and write floats as Python does. All my messages are on the class side.
 
 ```smalltalk
-JinjaFloats print: 1.0e20. """"'1e+20'""""
-JinjaFloats print: 2.5e-7. """"'2.5e-07'""""
-JinjaFloats fixed: 2.675 digits: 2. """"'2.67', as 2.675 is a little less than it looks""""
-JinjaFloats general: 1234567.0 digits: 6 """"'1.23457e+06'""""
+JinjaFloats print: 1.0e20. ""'1e+20'""
+JinjaFloats print: 2.5e-7. ""'2.5e-07'""
+JinjaFloats general: 1234567.0 digits: 6. ""'1.23457e+06'""
+
+""2.675 is a little less than it looks.""
+JinjaFloats fixed: 2.675 digits: 2. ""'2.67'""
 ```
 "
 Class {
@@ -48,6 +50,20 @@ JinjaFloats class >> exact: aNumber [
 		  ifFalse: [ aNumber ]
 ]
 
+{ #category : 'values' }
+JinjaFloats class >> exponentIn: aString [
+	"Answer the exponent, or one of 20 digits where there are more: the number is zero or infinite then as well."
+
+	| isNegative digits exponent |
+	isNegative := aString beginsWith: '-'.
+	digits := aString trimLeft: [ :each | '-0' includes: each ].
+	digits ifEmpty: [ ^ 0 ].
+	exponent := (digits first: (digits size min: 20)) asInteger.
+	^ isNegative
+		  ifTrue: [ exponent negated ]
+		  ifFalse: [ exponent ]
+]
+
 { #category : 'formatting' }
 JinjaFloats class >> exponential: aNumber digits: aSize [
 	"Answer the number as '%.2e' does."
@@ -68,7 +84,7 @@ JinjaFloats class >> exponentialOf: aFraction [
 	one := 1 bitShift: self precision.
 	logarithm := self logarithmNearOne: 2.
 	shift := (aFraction / logarithm) rounded.
-	rest := (aFraction - (shift * logarithm) * one) rounded.
+	rest := ((aFraction - (shift * logarithm)) * one) rounded.
 	term := sum := one.
 	index := 0.
 	[ term = 0 or: [ term = -1 ] ] whileFalse: [
@@ -84,7 +100,7 @@ JinjaFloats class >> failTooLarge [
 	JinjaOverflowError signal: 'Numerical result out of range'
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaFloats class >> finite: aNumber [
 	"Answer the number, which must have a value as an integer or a fraction."
 
@@ -129,7 +145,7 @@ JinjaFloats class >> floorDivide: aFloat by: anotherFloat [
 		  ifFalse: [ floor ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaFloats class >> from: aNumber [
 
 	| float |
@@ -228,7 +244,7 @@ JinjaFloats class >> modulo: aFloat by: anotherFloat [
 	"Answer what `%` of Python does, whose result has the sign of the second number."
 
 	| rest |
-	anotherFloat = 0.0 ifTrue: [ JinjaZeroDivisionError signal: 'float modulo' ].
+	anotherFloat = 0.0 ifTrue: [ JinjaZeroDivisionError signal: 'float modulo by zero' ].
 	rest := self remainder: aFloat by: anotherFloat.
 	rest = 0.0 ifTrue: [ ^ self zeroLike: anotherFloat ].
 	^ anotherFloat < 0.0 = (rest < 0.0)
@@ -367,7 +383,7 @@ JinjaFloats class >> printPositive: aFloat on: aStream [
 				self printExponent: exponent on: aStream ]
 ]
 
-{ #category : 'reading' }
+{ #category : 'values' }
 JinjaFloats class >> read: aString [
 	"Answer the float that is nearest to the decimal number in the string: digits, with a fraction or an exponent."
 
@@ -382,8 +398,14 @@ JinjaFloats class >> read: aString [
 			scale := fraction size negated.
 			digits := digits , fraction ].
 	exponent := (input peekFor: $e)
-		            ifTrue: [ (input upToEnd copyWithout: $+) asInteger ]
+		            ifTrue: [ self exponentIn: (input upToEnd copyWithout: $+) ]
 		            ifFalse: [ 0 ].
+	digits := digits trimLeft: [ :each | each = $0 ].
+	digits size > 800 ifTrue: [
+			| significant |
+			significant := self significantDigitsOf: digits.
+			scale := scale + digits size - significant size.
+			digits := significant ].
 	^ self digits: (digits ifEmpty: [ 0 ] ifNotEmpty: [ digits asInteger ]) scale: scale + exponent
 ]
 
@@ -485,13 +507,23 @@ JinjaFloats class >> shortestDigitsOf: aFloat [
 	^ digits -> exponent
 ]
 
+{ #category : 'values' }
+JinjaFloats class >> significantDigitsOf: aString [
+	"Answer the first 800 digits. No float needs more than 767 of them. The last one is a 1 when those after it are not all zero."
+
+	^ (aString first: 799) copyWith: ((aString allButFirst: 799)
+			   detect: [ :each | each ~= $0 ]
+			   ifFound: [ $1 ]
+			   ifNone: [ $0 ])
+]
+
 { #category : 'formatting' }
 JinjaFloats class >> special: aNumber [
 
 	^ (aNumber isFloat and: [ aNumber isNaN or: [ aNumber isInfinite ] ]) ifTrue: [ self print: aNumber ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaFloats class >> truncate: aNumber [
 
 	^ (self finite: aNumber) truncated

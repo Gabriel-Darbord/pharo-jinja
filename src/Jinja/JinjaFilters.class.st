@@ -1,3 +1,11 @@
+"
+I hold the filters of Jinja 3.1.6. Each one is a method whose pragma has the name and the arguments that a template uses. The value on the left of the bar is the first argument.
+
+```smalltalk
+(JinjaTemplate fromString: '{{ [3, 1, 2] | sort(reverse=true) | join(""-"") }}') render.
+	""'3-2-1'""
+```
+"
 Class {
 	#name : 'JinjaFilters',
 	#superclass : 'JinjaCallables',
@@ -276,11 +284,11 @@ JinjaFilters >> forceEscape: aValue [
 JinjaFilters >> format: aValue with: arguments keywords: keywords [
 
 	<jinjaFilter: 'format' arguments: #( value '*args' '**kwargs' )>
-	(arguments isNotEmpty and: [ keywords size > 0 ]) ifTrue: [
+	(arguments isNotEmpty and: [ keywords isNotEmpty ]) ifTrue: [
 		JinjaFilterArgumentError signal: 'can''t handle positional and keyword arguments at the same time' ].
-	^ run compute: #% of: (run softTextOf: aValue) with: (keywords size > 0
-			   ifTrue: [ keywords ]
-			   ifFalse: [ arguments ])
+	^ run compute: #% of: (run softTextOf: aValue) with: (keywords isEmpty
+			   ifTrue: [ arguments ]
+			   ifFalse: [ keywords ])
 ]
 
 { #category : 'lists' }
@@ -316,6 +324,8 @@ JinjaFilters >> indent: aValue by: aWidth first: firstBoolean blank: blankBoolea
 
 	<jinjaFilter: 'indent' arguments: #( s #( width 4 ) #( first false ) #( blank false ) )>
 	| indent newline text lines result |
+	aValue jinjaType == JinjaListType instance ifTrue: [ "Python adds the end of a line to the list itself before it finds out."
+		JinjaAttributeError signal: '''list'' object has no attribute ''splitlines''' ].
 	indent := aWidth jinjaType isText
 		          ifTrue: [ aWidth ]
 		          ifFalse: [ run compute: #* of: ' ' with: aWidth ].
@@ -633,7 +643,7 @@ JinjaFilters >> replaceIn: aValue old: anOldValue new: aNewValue count: aCount [
 		  in: run
 ]
 
-{ #category : 'lists' }
+{ #category : 'collections' }
 JinjaFilters >> reverse: aValue [
 
 	<jinjaFilter: 'reverse' arguments: #( value )>
@@ -646,7 +656,10 @@ JinjaFilters >> reverse: aValue [
 				  to: nil
 				  by: -1 ].
 	elements := type reversedElementsOf: aValue in: run.
-	elements == JinjaMissing ifFalse: [ ^ JinjaSequenceIterator on: elements ].
+	elements == JinjaMissing ifFalse: [
+			^ (JinjaSequenceIterator on: elements)
+				  pythonName: (type reverseIteratorNameOf: aValue);
+				  yourself ].
 	^ [ JinjaList withAll: (run arrayFrom: aValue) reversed ]
 		  on: JinjaTypeError
 		  do: [ JinjaFilterArgumentError signal: 'argument must be iterable' ]
@@ -923,8 +936,9 @@ JinjaFilters >> urlEncode: aValue [
 	pairs := type isMapping
 		         ifTrue: [ self pairsOf: aValue ]
 		         ifFalse: [ (run arrayFrom: aValue) collect: [ :each | run unpack: each into: 2 ] ].
-	^ '&' join:
-		  (pairs collect: [ :each | (self urlQuote: each first isPart: true) , '=' , (self urlQuote: each second isPart: true) ])
+	^ '&' join: (pairs collect: [ :each |
+				   String streamContents: [ :stream |
+					   stream << (self urlQuote: each first isPart: true) << '=' << (self urlQuote: each second isPart: true) ] ])
 ]
 
 { #category : 'strings' }
@@ -989,6 +1003,7 @@ JinjaFilters >> wrap: aValue width: aWidth breaksWords: wordsBoolean separator: 
 	lines := JinjaText linesOf: (run textOf: aValue) withEnds: false.
 	lines ifEmpty: [ ^ self join: #(  ) with: separator ].
 	wrapper := (JinjaTextWrapper width: (run integer: aWidth))
+		           run: run;
 		           breaksLongWords: (run isTrue: wordsBoolean);
 		           breaksOnHyphens: (run isTrue: hyphensBoolean);
 		           yourself.

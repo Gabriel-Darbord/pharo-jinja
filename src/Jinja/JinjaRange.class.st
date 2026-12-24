@@ -74,7 +74,7 @@ JinjaRange >> asArray [
 JinjaRange >> at: anIndex [
 	"Answer the number at the index, from 1."
 
-	^ start + (anIndex - 1 * step)
+	^ start + ((anIndex - 1) * step)
 ]
 
 { #category : 'copying' }
@@ -103,7 +103,19 @@ JinjaRange >> indexOf: anInteger [
 		  ifFalse: [ 0 ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'testing' }
+JinjaRange >> isEmpty [
+
+	^ self size = 0
+]
+
+{ #category : 'testing' }
+JinjaRange >> isNotEmpty [
+
+	^ self isEmpty not
+]
+
+{ #category : 'accessing' }
 JinjaRange >> jinjaType [
 
 	^ JinjaRangeType instance

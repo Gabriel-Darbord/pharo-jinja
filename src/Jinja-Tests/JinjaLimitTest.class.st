@@ -1,0 +1,174 @@
+"
+I test the limits of time, memory, size and depth.
+"
+Class {
+	#name : 'JinjaLimitTest',
+	#superclass : 'JinjaTestCase',
+	#category : 'Jinja-Tests-Environment',
+	#package : 'Jinja-Tests',
+	#tag : 'Environment'
+}
+
+{ #category : 'asserting' }
+JinjaLimitTest >> assertAll: templates failWithin: aDuration [
+	"Each template ends in an error of a limit, soon, and without most of the memory."
+
+	templates do: [ :each |
+			| error time |
+			time := [ error := self errorOf: each with: #(  ) ] timeToRun.
+			self assert: each -> error class equals: each -> JinjaLimitError.
+			self assert: time < aDuration ]
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testDepth [
+
+	self useTemplates: { ('itself' -> '{% include "itself" %}') }.
+	#( '{% macro m() %}{{ m() }}{% endmacro %}{{ m() }}' '{% include "itself" %}' '{% for i in [1] recursive %}{{ loop([1]) }}{% endfor %}' )
+		do: [ :each | self assert: each -> (self errorOf: each with: #(  )) class equals: each -> JinjaRecursionError ]
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testDepthOfTheSource [
+	"The parser has a limit as well."
+
+	{ '('. '['. 'not '. '-'. '{0:' } do: [ :each |
+			| source error |
+			source := String streamContents: [ :stream |
+					          stream << '{{ '.
+					          10000 timesRepeat: [ stream << each ] ].
+			error := self errorOf: source with: #(  ).
+			self assert: error class equals: JinjaSyntaxError.
+			self assert: error messageText equals: 'too many nested parts' ]
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testDigits [
+
+	self assertAll: #( '{{ 10 ** (10 ** 6) }}' '{{ 2 ** (10 ** 9) }}' '{{ ("f" * 10 ** 6) | int(base=16) }}' ) failWithin: 1 second.
+	self assertExpressions: #( '("9" * 10 ** 6) | int' '0' '("9" * 10 ** 6) | float' 'inf' '("0." ~ "9" * 10 ** 6) | float'
+	   '1.0' ).
+	self
+		assert: '{{ 10 ** 5000 }}'
+		fails: JinjaValueError
+		saying: 'Exceeds the limit (4300 digits) for integer string conversion'
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testGrowingValue [
+
+	environment limits maximumSize: 100000.
+	self
+		assertAll: #( '{% set ns = namespace(x="a") %}{% for i in range(100) %}{% set ns.x = ns.x ~ ns.x %}{% endfor %}'
+			   '{% set ns = namespace(x=10) %}{% for i in range(100) %}{% set ns.x = ns.x * ns.x %}{% endfor %}'
+			   '{% set a = [1] %}{% for i in range(100) %}{% set _ = a.extend(a) %}{% endfor %}'
+			   '{% set a = [1] %}{% for i in a %}{% set _ = a.append(1) %}{% endfor %}' )
+		failWithin: 5 seconds
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testImageGoesOn [
+	"A limit that is reached leaves nothing behind."
+
+	self assertAll: #( '{% set a = "a" * 10 ** 9 %}' ) failWithin: 1 second.
+	self assert: '{{ 1 + 1 }}' renders: '2'
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testMemory [
+
+	environment limits maximumMemory: 50000000.
+	self
+		assertAll:
+			#( '{% set a = "a" * 10 ** 6 %}{% set all = [] %}{% for i in range(99999) %}{% set _ = all.append(a[1:]) %}{% endfor %}'
+			   '{% set a = [1] * 10 ** 5 %}{% set all = [] %}{% for i in range(99999) %}{% set _ = all.append(a.copy()) %}{% endfor %}' )
+		failWithin: 10 seconds
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testRange [
+
+	self assertExpressions: #( 'range(100000) | length' '100000' ).
+	self
+		assert: '{{ range(100001) }}'
+		fails: JinjaOverflowError
+		saying: 'Range too big. The sandbox blocks ranges larger than MAX_RANGE (100000).'
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testSearchInALongText [
+	"The primitive that looks for a string in another one compares the whole part at each place, and nothing can stop it."
+
+	self
+		should: [
+				self assertExpressions:
+					#( '("a" * 10 ** 6 ~ "b") in ("a" * 2 * 10 ** 6)' 'False' '("a" * 2 * 10 ** 6).rfind("b" ~ "a" * 10 ** 6)'
+					   '-1' '("a" * 10 ** 6 ~ "b").find("a" * 10 ** 5 ~ "b")' '900000' '("b" ~ "a" * 10 ** 6).rfind("b" ~ "a" * 10 ** 5)'
+					   '0' ) ]
+		notTakeMoreThan: 10 seconds
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testSizeOfARepeatedPart [
+	"No part is too long, but all of them together are."
+
+	environment limits maximumSize: 100000.
+	self
+		assertAll: #( '{% set a = "a" * 50000 %}{{ [a] * 50000 }}' '{% set a = "a" * 50000 %}{{ ([a] * 50000) | string | length }}'
+			   '{% set a = "a" * 50000 %}{{ ([a] * 50000) | join }}' '{% set a = "a" * 50000 %}{{ ([a] * 50000) | tojson }}'
+			   '{% set a = "a" * 50000 %}{{ ("{0}" * 30000).format(a) }}' '{% set a = "a" * 50000 %}{{ ("%(a)s" * 10000) % {"a": a} }}'
+			   '{% set a = "a" * 50000 %}{{ a.replace("a", a) }}' '{% set a = "a" * 50000 %}{{ a.join(a) }}'
+			   '{% set a = "a" * 50000 %}{{ a.translate({97: a}) }}' '{% set a = [0] * 50000 %}{{ ([a] * 50000) | sum(start=[]) }}' )
+		failWithin: 5 seconds
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testSizeOfAValue [
+
+	self
+		assertAll:
+			#( '{{ "a" * 10 ** 9 }}' '{{ [0] * 10 ** 9 }}' '{{ (0,) * 10 ** 9 }}' '{{ "a".center(10 ** 9) }}' '{{ "a".ljust(10 ** 9) }}'
+			   '{{ "a".zfill(10 ** 9) }}' '{{ "\t".expandtabs(10 ** 9) }}' '{{ "%1000000000d" % 1 }}' '{{ "%.1000000000f" % 1 }}'
+			   '{{ "{:1000000000}".format(1) }}' '{{ "{:.1000000000f}".format(1) }}' '{{ "a\nb" | indent(10 ** 9) }}'
+			   '{{ [1] | batch(10 ** 9, 0) | list }}' '{{ [1] | tojson(indent=10 ** 9) }}' '{{ lipsum(10 ** 9) }}' '{{ lipsum(1, true, 10 ** 9, 10 ** 9 + 1) }}' )
+		failWithin: 1 second
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testSizeOfTheOutput [
+
+	environment limits maximumSize: 100.
+	self assert: '{% for i in range(100) %}a{% endfor %}' renders: (String new: 100 withAll: $a).
+	self assertAll: #( '{% for i in range(101) %}a{% endfor %}' '{% for i in range(10 ** 5) %}a{% endfor %}' ) failWithin: 1 second
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testTime [
+
+	environment limits duration: 200 milliSeconds.
+	self
+		assertAll: #( '{% for a in range(99999) %}{% for b in range(99999) %}{% endfor %}{% endfor %}'
+			   '{{ [1] | slice(10 ** 9) | list }}' '{% set a = "a " * 10 ** 6 %}{% for i in range(99999) %}{% set _ = a | title %}{% endfor %}'
+			   '{{ ("a" * 10 ** 6) | wordwrap(1) }}' '{% macro m(n) %}{% for i in range(9) %}{{ m(n + 1) if n < 99 }}{% endfor %}{% endmacro %}{{ m(0) }}' )
+		failWithin: 5 seconds
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testTimeIsForEachRendering [
+
+	| template |
+	environment limits duration: 300 milliSeconds.
+	template := environment templateFromString: '{% for i in range(1000) %}{{ i }}{% endfor %}'.
+	400 milliSeconds wait.
+	self assert: (template render first: 5) equals: '01234'
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testValueThatHoldsItself [
+
+	self assert: '{% set a = [1] %}{% set _ = a.append(a) %}{{ a }}' renders: '[1, [...]]'.
+	self
+		assert: '{% set a = [1] %}{% set _ = a.append(a) %}{{ a | tojson }}'
+		fails: JinjaValueError
+		saying: 'Circular reference detected'
+]

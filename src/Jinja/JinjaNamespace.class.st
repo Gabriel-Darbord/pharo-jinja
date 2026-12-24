@@ -1,5 +1,10 @@
 "
 I am what `namespace()` answers: an object whose attributes a template can set, also from inside a loop, where a plain variable would be forgotten.
+
+```smalltalk
+(JinjaTemplate fromString: '{% set total = namespace(price=0) %}{% for i in [2, 3] %}{% set total.price = total.price + i %}{% endfor %}{{ total.price }}') render.
+	""'5'""
+```
 "
 Class {
 	#name : 'JinjaNamespace',
@@ -18,7 +23,7 @@ JinjaNamespace >> at: aString put: aValue [
 	^ attributes at: aString put: aValue
 ]
 
-{ #category : 'accessing' }
+{ #category : 'template' }
 JinjaNamespace >> attribute: aString in: aRun [
 
 	^ attributes at: aString ifAbsent: [ JinjaMissing ]
@@ -43,12 +48,18 @@ JinjaNamespace >> isJinjaNamespace [
 	^ true
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaNamespace >> printTemplateOn: aStream in: aRun [
 
 	aStream nextPutAll: '<Namespace '.
 	aRun print: attributes on: aStream.
 	aStream nextPut: $>
+]
+
+{ #category : 'accessing' }
+JinjaNamespace >> pythonModule [
+
+	^ 'jinja2.utils.'
 ]
 
 { #category : 'accessing' }

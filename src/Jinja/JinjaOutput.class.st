@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'parts',
 		'size',
-		'limit'
+		'limit',
+		'failure'
 	],
 	#category : 'Jinja-Running',
 	#package : 'Jinja',
@@ -24,6 +25,7 @@ JinjaOutput class >> limit: anInteger [
 JinjaOutput >> contents [
 
 	| text position |
+	failure ifNotNil: [ JinjaTypeError signal: failure ].
 	parts size = 1 ifTrue: [ ^ parts first ].
 	text := ((parts anySatisfy: [ :each | each isWideString ])
 		         ifTrue: [ WideString ]
@@ -37,6 +39,13 @@ JinjaOutput >> contents [
 				startingAt: 1.
 			position := position + each size ].
 	^ text
+]
+
+{ #category : 'writing' }
+JinjaOutput >> fail: aString [
+	"Something that is no text has been written. Python only finds out when it puts the parts together."
+
+	failure ifNil: [ failure := aString ]
 ]
 
 { #category : 'initialization' }

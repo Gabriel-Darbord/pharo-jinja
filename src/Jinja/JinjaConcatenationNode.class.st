@@ -19,6 +19,7 @@ JinjaConcatenationNode >> bindIn: aScope [
 
 	isEscaping := false.
 	nodes := nodes collect: [ :each | each bindIn: aScope ].
+	aScope checkConstants: nodes with: [ :value :run | run textOf: value ].
 	self hasConstantParts ifTrue: [
 			| folded |
 			folded := aScope fold: self.

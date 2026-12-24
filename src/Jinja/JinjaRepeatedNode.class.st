@@ -12,6 +12,12 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'accessing' }
+JinjaRepeatedNode >> attributeNode [
+
+	^ node attributeNode
+]
+
 { #category : 'binding' }
 JinjaRepeatedNode >> bindIn: aScope [
 	"My node is bound already."
@@ -43,7 +49,7 @@ JinjaRepeatedNode >> node: aNode [
 	node := aNode
 ]
 
-{ #category : 'evaluating' }
+{ #category : 'running' }
 JinjaRepeatedNode >> valueIn: aFrame [
 
 	^ node valueIn: aFrame

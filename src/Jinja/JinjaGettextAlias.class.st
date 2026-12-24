@@ -9,7 +9,7 @@ Class {
 	#tag : 'Extensions'
 }
 
-{ #category : 'calling' }
+{ #category : 'template' }
 JinjaGettextAlias >> call: arguments keywords: keywords in: aFrame [
 
 	| function |
@@ -27,7 +27,7 @@ JinjaGettextAlias >> isCallable [
 	^ true
 ]
 
-{ #category : 'printing' }
+{ #category : 'accessing' }
 JinjaGettextAlias >> pythonName [
 
 	^ 'function'

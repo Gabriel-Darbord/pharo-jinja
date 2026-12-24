@@ -18,12 +18,17 @@ JinjaMarkupType >> add: aValue with: anotherValue in: aRun [
 				   (aRun escapedTextOf: anotherValue) })
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaMarkupType >> argument: aValue in: aRun [
 	"Answer the text, escaped when it is not safe."
 
-	aValue jinjaType isText ifFalse: [ ^ super argument: aValue in: aRun ].
 	^ aRun escapedTextOf: aValue
+]
+
+{ #category : 'accessing' }
+JinjaMarkupType >> describe: aValue [
+
+	^ 'markupsafe.Markup object'
 ]
 
 { #category : 'methods - html' }
@@ -33,10 +38,17 @@ JinjaMarkupType >> escape: aValue with: anotherValue in: aRun [
 	^ aRun escape: anotherValue
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaMarkupType >> escapedTextOf: aValue in: aRun [
 
 	^ aValue string
+]
+
+{ #category : 'testing' }
+JinjaMarkupType >> isInherited: aString [
+	"Answer whether Markup of Python takes the method from str as it is."
+
+	^ (aString beginsWith: 'is') or: [ #( 'count' 'endswith' 'find' 'index' 'rfind' 'rindex' 'startswith' ) includes: aString ]
 ]
 
 { #category : 'testing' }
@@ -57,12 +69,30 @@ JinjaMarkupType >> part: aValue at: anIndex in: aRun [
 	^ aRun escapedTextOf: aValue
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaMarkupType >> print: aValue on: aStream in: aRun [
 
 	aStream nextPutAll: 'Markup('.
 	super print: aValue on: aStream in: aRun.
 	aStream nextPut: $)
+]
+
+{ #category : 'printing' }
+JinjaMarkupType >> printMethod: aMember of: aValue on: aStream in: aRun [
+
+	(self isInherited: aMember name)
+		ifTrue: [
+				super
+					printMethod: aMember
+					of: aValue
+					on: aStream
+					in: aRun ]
+		ifFalse: [
+				self
+					printPythonMethod: aMember
+					of: aValue
+					on: aStream
+					in: aRun ]
 ]
 
 { #category : 'operators' }
@@ -74,13 +104,25 @@ JinjaMarkupType >> reflectedAdd: aValue with: anotherValue in: aRun [
 				   aValue string })
 ]
 
-{ #category : 'converting' }
+{ #category : 'errors' }
+JinjaMarkupType >> refusalToAdd: aValue [
+
+	^ nil
+]
+
+{ #category : 'errors' }
+JinjaMarkupType >> refusalToMultiplyWith: aValue [
+
+	^ '{1} object cannot be interpreted as an integer' format: { (JinjaText quote: (aValue jinjaType nameOf: aValue)) }
+]
+
+{ #category : 'values' }
 JinjaMarkupType >> result: aString [
 
 	^ JinjaMarkup on: aString
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaMarkupType >> stringOf: aValue [
 
 	^ aValue string

@@ -1,7 +1,10 @@
 "
 I am what comes after the colon in a field of `format`, such as `>10`, `+.2f` or `,`: how to write a value, and how to fill the place around it.
 
-	JinjaTemplate render: '{{ ""{:,.2f}"".format(1234567.891) }}'. ""'1,234,567.89'""
+```smalltalk
+(JinjaTemplate fromString: '{{ ""{:,.2f}"".format(1234567.891) }}') render.
+	""'1,234,567.89'""
+```
 "
 Class {
 	#name : 'JinjaFormatSpec',
@@ -66,7 +69,7 @@ JinjaFormatSpec >> failText: aString [
 { #category : 'formatting' }
 JinjaFormatSpec >> format: aValue in: aRun [
 
-	| type valueType |
+	| valueType |
 	aRun checkSize: (width ifNil: [ 0 ]) + (precision ifNil: [ 0 ]).
 	valueType := aValue jinjaType.
 	valueType isText ifTrue: [ ^ self formatText: (valueType stringOf: aValue) ].
@@ -129,7 +132,7 @@ JinjaFormatSpec >> formatNumber: aNumber type: aCharacterOrNil [
 { #category : 'formatting' }
 JinjaFormatSpec >> formatText: aString [
 
-	sign ifNotNil: [ self failText: 'Sign' ].
+	sign ifNotNil: [ self failText: (sign = Character space ifTrue: [ 'Space' ] ifFalse: [ 'Sign' ]) ].
 	isPositiveZero ifTrue: [ JinjaValueError signal: 'Negative zero coercion (z) not allowed in string format specifier' ].
 	isAlternate ifTrue: [ self failText: 'Alternate form (#)' ].
 	alignment = $= ifTrue: [ self failText: '''='' alignment' ].
@@ -197,6 +200,7 @@ JinjaFormatSpec >> parse: aString for: aValue [
 			JinjaValueError signal: ('Invalid format specifier {1} for object of type {2}' format: {
 						 (JinjaText quote: aString).
 						 (JinjaText quote: (aValue jinjaType nameOf: aValue)) }) ].
+	(type isNil and: [ aValue jinjaType isText ]) ifTrue: [ type := $s ].
 	self checkGrouping
 ]
 

@@ -21,7 +21,7 @@ JinjaRangeType >> copyOf: aValue at: aRange [
 	^ aValue copyAt: aRange
 ]
 
-{ #category : 'comparing' }
+{ #category : 'collections' }
 JinjaRangeType >> does: aValue contain: anotherValue in: aRun [
 
 	| type number |
@@ -55,10 +55,28 @@ JinjaRangeType >> name [
 	^ 'range'
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaRangeType >> print: aValue on: aStream in: aRun [
 
 	aStream print: aValue
+]
+
+{ #category : 'errors' }
+JinjaRangeType >> refusalToAdd: aValue [
+
+	^ nil
+]
+
+{ #category : 'errors' }
+JinjaRangeType >> refusalToMultiplyWith: aValue [
+
+	^ nil
+]
+
+{ #category : 'accessing' }
+JinjaRangeType >> reverseIteratorNameOf: aValue [
+
+	^ 'range_iterator'
 ]
 
 { #category : 'attributes' }

@@ -30,12 +30,12 @@ Class {
 		'tests',
 		'extensions',
 		'undefinedClass',
-		'finalize',
 		'policy',
 		'limits',
 		'escaping',
 		'isImmutable',
-		'templates'
+		'templates',
+		'finalizeBlock'
 	],
 	#classVars : [
 		'Default'
@@ -56,10 +56,8 @@ JinjaEnvironment class >> default [
 JinjaEnvironment class >> escapesByDefault: aNameOrNil [
 	"Answer what `select_autoescape` of Jinja does: a template without a name may be HTML too."
 
-	| name |
 	aNameOrNil ifNil: [ ^ true ].
-	name := aNameOrNil asLowercase.
-	^ #( '.html' '.htm' '.xml' ) anySatisfy: [ :each | name endsWith: each ]
+	^ #( '.html' '.htm' '.xml' ) anySatisfy: [ :each | aNameOrNil asLowercase endsWith: each ]
 ]
 
 { #category : 'accessing' }
@@ -67,6 +65,15 @@ JinjaEnvironment class >> maximumTemplates [
 	"Answer how many templates I keep once they are loaded, as many as Jinja."
 
 	^ 400
+]
+
+{ #category : 'class initialization' }
+JinjaEnvironment class >> reset [
+	"Forget what was read from the pragmas of the library. This is needed after one of its methods with a pragma has changed."
+
+	JinjaType resetMembers.
+	JinjaObject resetMembers.
+	Default := nil
 ]
 
 { #category : 'accessing' }
@@ -123,16 +130,16 @@ JinjaEnvironment >> filters [
 ]
 
 { #category : 'accessing' }
-JinjaEnvironment >> finalize [
+JinjaEnvironment >> finalizeBlock [
 
-	^ finalize
+	^ finalizeBlock
 ]
 
 { #category : 'accessing' }
-JinjaEnvironment >> finalize: aBlockOrFunction [
+JinjaEnvironment >> finalizeBlock: aBlockOrFunction [
 	"The block gets each value before it is written, and answers what to write instead."
 
-	finalize := aBlockOrFunction ifNotNil: [ self functionFrom: aBlockOrFunction named: 'finalize' ]
+	finalizeBlock := aBlockOrFunction ifNotNil: [ self functionFrom: aBlockOrFunction named: 'finalize' ]
 ]
 
 { #category : 'templates' }

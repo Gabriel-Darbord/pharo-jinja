@@ -32,7 +32,7 @@ JinjaSetType >> differenceOf: aValue with: others in: aRun [
 		  self select: [ :each :keys | (keys includesKey: each) not ] from: found comparedWith: (aRun arrayFrom: other) ]
 ]
 
-{ #category : 'comparing' }
+{ #category : 'collections' }
 JinjaSetType >> does: aValue contain: anotherValue in: aRun [
 
 	^ (self keysOf: aValue) includesKey: anotherValue
@@ -109,19 +109,19 @@ JinjaSetType >> isSized: aValue [
 	^ true
 ]
 
-{ #category : 'testing' }
+{ #category : 'values' }
 JinjaSetType >> isTrue: aValue in: aRun [
 
 	^ aValue isNotEmpty
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaSetType >> iteratorOf: aValue in: aRun [
 
 	^ JinjaSequenceIterator on: aValue asArray
 ]
 
-{ #category : 'accessing' }
+{ #category : 'values' }
 JinjaSetType >> keyOf: aValue [
 
 	self failUnhashable: aValue
@@ -143,7 +143,7 @@ JinjaSetType >> name [
 	^ 'set'
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaSetType >> print: aValue on: aStream in: aRun [
 
 	aValue ifEmpty: [ ^ aStream nextPutAll: 'set()' ].
@@ -160,7 +160,7 @@ JinjaSetType >> select: aBlock from: aSet comparedWith: aCollection [
 	^ aSet select: [ :each | aBlock value: each asJinjaValue value: keys ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'collections' }
 JinjaSetType >> sizeOf: aValue in: aRun [
 
 	^ aValue size

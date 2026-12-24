@@ -35,7 +35,7 @@ Class {
 	#tag : 'Types'
 }
 
-{ #category : 'accessing' }
+{ #category : 'class initialization' }
 JinjaType class >> forgetMembers [
 
 	members := nil
@@ -54,7 +54,7 @@ JinjaType class >> members [
 	^ members ifNil: [ members := JinjaMember allIn: self ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'class initialization' }
 JinjaType class >> resetMembers [
 	"Look at the pragmas again, after a method with one has changed."
 
@@ -96,6 +96,21 @@ JinjaType >> brackets [
 JinjaType >> call: aValue with: arguments keywords: keywords in: aFrame [
 
 	self fail: '{1} object is not callable' with: (self nameOf: aValue)
+]
+
+{ #category : 'members' }
+JinjaType >> callMethod: aString of: aValue with: arguments keywords: keywords in: aFrame [
+	"Call the method in one step, or answer JinjaMissing when it has to be looked up as a value first."
+
+	| member |
+	member := self class members at: aString ifAbsent: [ ^ JinjaMissing ].
+	member isAttribute ifTrue: [ ^ JinjaMissing ].
+	(member isMutator and: [ (aFrame run canChange: aValue) not ]) ifTrue: [ ^ JinjaMissing ].
+	^ self
+		  perform: member
+		  of: aValue
+		  arguments: (member signature bind: arguments keywords: keywords for: aString)
+		  in: aFrame
 ]
 
 { #category : 'testing' }
@@ -143,7 +158,7 @@ JinjaType >> does: aValue equal: anotherValue in: aRun [
 	^ aValue == anotherValue
 ]
 
-{ #category : 'conversion' }
+{ #category : 'values' }
 JinjaType >> escapedTextOf: aValue in: aRun [
 	"Answer the text to write into HTML."
 
@@ -156,13 +171,13 @@ JinjaType >> fail: aString with: aName [
 	JinjaTypeError signal: (aString format: { (JinjaText quote: aName) })
 ]
 
-{ #category : 'conversion' }
+{ #category : 'values' }
 JinjaType >> failUnhashable: aValue [
 
 	self fail: 'unhashable type: {1}' with: (self nameOf: aValue)
 ]
 
-{ #category : 'conversion' }
+{ #category : 'values' }
 JinjaType >> floatFrom: aValue in: aRun [
 	"Answer what `float` does."
 
@@ -184,7 +199,7 @@ JinjaType >> hiddenAttribute: aString of: aValue in: aRun [
 		  ifFalse: [ JinjaMissing ]
 ]
 
-{ #category : 'conversion' }
+{ #category : 'values' }
 JinjaType >> integerFrom: aValue in: aRun [
 	"Answer what `int` does."
 
@@ -276,7 +291,7 @@ JinjaType >> isText [
 	^ false
 ]
 
-{ #category : 'conversion' }
+{ #category : 'values' }
 JinjaType >> isTrue: aValue in: aRun [
 
 	^ true
@@ -294,7 +309,7 @@ JinjaType >> iteratorOf: aValue in: aRun [
 	self fail: '{1} object is not iterable' with: (self nameOf: aValue)
 ]
 
-{ #category : 'conversion' }
+{ #category : 'values' }
 JinjaType >> keyOf: aValue [
 	"Answer an object that is equal to the one of another value when both are the same key of a dictionary for Python."
 
@@ -337,6 +352,7 @@ JinjaType >> negate: aValue in: aRun [
 JinjaType >> perform: aMember of: aValue arguments: arguments in: aFrame [
 	"Run one of my methods for a JinjaBoundMethod."
 
+	aFrame run tick.
 	^ self perform: aMember selector withArguments: { aValue } , arguments , { aFrame run }
 ]
 
@@ -352,11 +368,36 @@ JinjaType >> power: aValue with: anotherValue in: aRun [
 	^ JinjaMissing
 ]
 
-{ #category : 'conversion' }
+{ #category : 'values' }
 JinjaType >> print: aValue on: aStream in: aRun [
 	"Write what `repr` answers."
 
 	self subclassResponsibility
+]
+
+{ #category : 'printing' }
+JinjaType >> printMethod: aMember of: aValue on: aStream in: aRun [
+
+	aStream
+		nextPutAll: '<built-in method ';
+		nextPutAll: aMember name;
+		nextPutAll: ' of ';
+		nextPutAll: (self nameOf: aValue);
+		nextPutAll: ' object>'
+]
+
+{ #category : 'printing' }
+JinjaType >> printPythonMethod: aMember of: aValue on: aStream in: aRun [
+	"The method is written in Python, and not in C."
+
+	aStream
+		nextPutAll: '<bound method ';
+		nextPutAll: (self nameOf: aValue);
+		nextPut: $.;
+		nextPutAll: aMember name;
+		nextPutAll: ' of '.
+	self print: aValue on: aStream in: aRun.
+	aStream nextPut: $>
 ]
 
 { #category : 'operators' }
@@ -378,6 +419,26 @@ JinjaType >> reflectedMultiply: aValue with: anotherValue in: aRun [
 	"Compute `anotherValue * aValue` when the type of the other value can not."
 
 	^ self reflected: aValue with: anotherValue in: aRun
+]
+
+{ #category : 'errors' }
+JinjaType >> refusalToAdd: aValue [
+	"Answer what Python says in place of its usual message, or nil."
+
+	^ nil
+]
+
+{ #category : 'errors' }
+JinjaType >> refusalToMultiplyWith: aValue [
+	"Answer what Python says in place of its usual message, or nil."
+
+	^ nil
+]
+
+{ #category : 'accessing' }
+JinjaType >> reverseIteratorNameOf: aValue [
+
+	^ 'reversed'
 ]
 
 { #category : 'accessing' }
@@ -405,7 +466,7 @@ JinjaType >> subtract: aValue with: anotherValue in: aRun [
 	^ JinjaMissing
 ]
 
-{ #category : 'conversion' }
+{ #category : 'values' }
 JinjaType >> textOf: aValue in: aRun [
 	"Answer what `str` does."
 

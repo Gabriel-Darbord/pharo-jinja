@@ -2,7 +2,7 @@
 I am the source of a template, as a loader found it. I can say whether it is still the same.
 
 ```smalltalk
-JinjaSource text: 'Hello' path: nil isCurrent: [ true ]
+(JinjaSource text: 'Hello' path: nil isCurrent: [ true ]) text. ""'Hello'""
 ```
 "
 Class {

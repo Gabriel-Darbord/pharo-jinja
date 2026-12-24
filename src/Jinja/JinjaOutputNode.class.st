@@ -42,9 +42,9 @@ JinjaOutputNode >> joined: parts [
 	| result |
 	result := OrderedCollection new.
 	parts do: [ :each |
-			(result isNotEmpty and: [ each isData and: [ result last isData ] ])
-				ifTrue: [ result add: (result removeLast followedBy: each) ]
-				ifFalse: [ result add: each ] ].
+			result add: ((result isNotEmpty and: [ each isData and: [ result last isData ] ])
+					 ifTrue: [ result removeLast followedBy: each ]
+					 ifFalse: [ each ]) ].
 	^ result asArray
 ]
 

@@ -1,3 +1,13 @@
+"
+I am a template after its rendering, with the macros and variables that it has made at its top. `{% import %}` gives me to a template, and `JinjaTemplate>>module` to a program.
+
+```smalltalk
+| module |
+module := (JinjaTemplate fromString: '{% macro bold(text) %}<b>{{ text }}</b>{% endmacro %}{% set version = 2 %}') module.
+module call: 'bold' with: #( '1 < 2' ). ""JinjaMarkup('<b>1 &lt; 2</b>')""
+module at: 'version'. ""2""
+```
+"
 Class {
 	#name : 'JinjaModule',
 	#superclass : 'JinjaObject',
@@ -28,10 +38,10 @@ JinjaModule >> at: aString ifAbsent: aBlock [
 
 	^ (context exportedNames includes: aString)
 		  ifTrue: [ context valueNamed: aString ]
-		  ifFalse: aBlock
+		  ifFalse: [ aBlock value ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'template' }
 JinjaModule >> attribute: aString in: aRun [
 
 	^ self at: aString ifAbsent: [ super attribute: aString in: aRun ]
@@ -47,7 +57,7 @@ JinjaModule >> call: aString with: arguments [
 	^ run locateErrorsIn: [ run call: (self at: aString) with: (arguments collect: [ :each | each asJinjaValue ]) ]
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaModule >> escapedTextIn: aRun [
 	"What a template has written is safe."
 
@@ -73,12 +83,18 @@ JinjaModule >> names [
 	^ context exportedNames asArray sort
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaModule >> printTemplateOn: aStream in: aRun [
 
 	aStream nextPutAll: '<TemplateModule '.
 	self name ifNil: [ aStream nextPutAll: 'without a name' ] ifNotNil: [ :name | JinjaText quote: name on: aStream ].
 	aStream nextPut: $>
+]
+
+{ #category : 'accessing' }
+JinjaModule >> pythonModule [
+
+	^ 'jinja2.environment.'
 ]
 
 { #category : 'accessing' }
@@ -102,7 +118,7 @@ JinjaModule >> text [
 	^ text
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaModule >> textIn: aRun [
 
 	^ text

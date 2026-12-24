@@ -81,14 +81,14 @@ JinjaCaseReader >> environment [
 	^ environment
 ]
 
-{ #category : 'kinds' }
+{ #category : 'values' }
 JinjaCaseReader >> float: aString [
 
 	aString = 'inf' ifTrue: [ ^ Float infinity ].
 	aString = '-inf' ifTrue: [ ^ Float infinity negated ].
 	^ aString = 'nan'
 		  ifTrue: [ Float nan ]
-		  ifFalse: [ (Number readFrom: aString) asFloat ]
+		  ifFalse: [ (Number readFrom: (aString copyWithout: $+)) asFloat ]
 ]
 
 { #category : 'kinds' }
@@ -160,7 +160,7 @@ JinjaCaseReader >> setEnvironment: settings templates: templates [
 	settings
 		at: 'undefined'
 		ifPresent: [ :name | environment undefinedClass: (self class environment at: ('Jinja' , name) asSymbol) ].
-	settings at: 'finalize' ifPresent: [ :value | environment finalize: (self valueOf: value) ].
+	settings at: 'finalize' ifPresent: [ :value | environment finalizeBlock: (self valueOf: value) ].
 	environment isImmutable: (settings at: 'sandbox' ifAbsent: [ '' ]) = 'ImmutableSandboxedEnvironment'.
 	settings
 		at: 'filters'

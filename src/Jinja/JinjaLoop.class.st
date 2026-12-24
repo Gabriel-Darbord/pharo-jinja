@@ -2,6 +2,11 @@
 I am the variable `loop` of a `for` block. I count the elements, and look one element ahead when a template asks for `loop.last` or `loop.nextitem`.
 
 `loop(children)` runs the same block for other values, when it is `recursive`.
+
+```smalltalk
+(JinjaTemplate fromString: '{% for tea in [""green"", ""black""] %}{{ loop.index }}. {{ tea }}{{ "", "" if not loop.last }}{% endfor %}') render.
+	""'1. green, 2. black'""
+```
 "
 Class {
 	#name : 'JinjaLoop',
@@ -36,7 +41,7 @@ JinjaLoop class >> over: anIterator of: aValue node: aForNode frame: aFrame dept
 		  depth: anInteger
 ]
 
-{ #category : 'calling' }
+{ #category : 'template' }
 JinjaLoop >> call: arguments keywords: keywords in: aFrame [
 
 	node isRecursive ifFalse: [ JinjaTypeError signal: 'The loop must have the ''recursive'' marker to be called recursively.' ].
@@ -180,7 +185,7 @@ JinjaLoop >> previousItem [
 		  ifFalse: [ previous ]
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaLoop >> printTemplateOn: aStream in: aRun [
 
 	aStream
@@ -189,6 +194,12 @@ JinjaLoop >> printTemplateOn: aStream in: aRun [
 		nextPut: $/;
 		print: self size;
 		nextPut: $>
+]
+
+{ #category : 'accessing' }
+JinjaLoop >> pythonModule [
+
+	^ 'jinja2.runtime.'
 ]
 
 { #category : 'accessing' }
@@ -223,7 +234,7 @@ JinjaLoop >> size [
 	^ size ifNil: [ size := self computeSize ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'template' }
 JinjaLoop >> sizeIn: aRun [
 
 	^ self size

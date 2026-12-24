@@ -1,7 +1,10 @@
 "
 I am the operator % between a string and values, as in `'%05.1f' % x`. When the string is a safe one, I escape the values.
 
-	JinjaTemplate render: '{{ ""%s has %05.1f"" % (""tea"", 2.25) }}'. ""'tea has 002.2'""
+```smalltalk
+(JinjaTemplate fromString: '{{ ""%s has %05.1f"" % (""tea"", 2.25) }}') render.
+	""'tea has 002.2'""
+```
 "
 Class {
 	#name : 'JinjaPercentFormat',
@@ -102,7 +105,7 @@ JinjaPercentFormat >> format: aValue [
 				        input atEnd ] whileFalse: [
 					        input next.
 					        output nextPutAll: self nextField.
-					        run tick ] ].
+					        run tick; checkPositionOf: output ] ].
 	(argumentCount < arguments size and: [ mapping isNil ]) ifTrue: [
 		JinjaTypeError signal: 'not all arguments converted during string formatting' ].
 	run checkSize: text size.

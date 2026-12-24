@@ -1,5 +1,10 @@
 "
 I am what `cycler(""odd"", ""even"")` gives to a template: each `next()` is the next one of my items, and the first one follows the last one.
+
+```smalltalk
+(JinjaTemplate fromString: '{% set row = cycler(""odd"", ""even"") %}{% for i in range(3) %}{{ row.next() }} {% endfor %}') render.
+	""'odd even odd '""
+```
 "
 Class {
 	#name : 'JinjaCycler',
@@ -41,6 +46,12 @@ JinjaCycler >> pythonItems [
 
 	<jinjaAttribute: 'items'>
 	^ items
+]
+
+{ #category : 'accessing' }
+JinjaCycler >> pythonModule [
+
+	^ 'jinja2.utils.'
 ]
 
 { #category : 'accessing' }

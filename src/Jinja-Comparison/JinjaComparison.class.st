@@ -1,9 +1,11 @@
 "
-I do again what Python did for all cases of a file, and keep those with another result.
+I do again what Python did for all cases of a file, and keep those with another result. The script comparison/references.sh of the repository makes the files.
 
-	(JinjaComparison file: '/tmp/jinja-comparison/jinja-tests.json') run; report
+```smalltalk
+(JinjaComparison file: '/tmp/jinja-comparison/jinja-tests.json') run; report
+```
 
-The script comparison/references.sh of the repository makes the files. A difference that is meant has its reason in `knownDifferences`. Any other one is a fault of this library until somebody shows that it is not.
+A difference that is meant has its reason in `knownDifferences`. Any other one is a fault of this library until somebody shows that it is not.
 "
 Class {
 	#name : 'JinjaComparison',
@@ -22,9 +24,9 @@ JinjaComparison class >> file: aFileReferenceOrString [
 	"The file is one JSON object with all cases, or has a case on each line."
 
 	^ aFileReferenceOrString asFileReference readStreamDo: [ :stream |
-			  aFileReferenceOrString asFileReference extension = 'jsonl'
-				  ifTrue: [ self on: (stream upToEnd lines collect: [ :each | STONJSON fromString: each ]) ]
-				  ifFalse: [ self on: ((STONJSON fromStream: stream) at: 'cases') ] ]
+			  self on: (aFileReferenceOrString asFileReference extension = 'jsonl'
+					   ifTrue: [ stream upToEnd lines collect: [ :each | STONJSON fromString: each ] ]
+					   ifFalse: [ (STONJSON fromStream: stream) at: 'cases' ]) ]
 ]
 
 { #category : 'accessing' }
@@ -45,9 +47,13 @@ JinjaComparison class >> on: aCollection [
 ]
 
 { #category : 'accessing' }
-JinjaComparison class >> reasonFor: aCase [
+JinjaComparison class >> reasonFor: aCase difference: aString [
 	"Answer why the case may have another result here, or nil."
 
+	(aString includesSubstring: 'got NotImplementedError') ifTrue: [ ^ 'Complex numbers and bytes are refused by name.' ].
+	(aString includesSubstring: 'got MemoryError') ifTrue: [ ^ 'The size of a value is limited.' ].
+	((aString includesSubstring: 'got an unexpected keyword argument') and: [ aString includesSubstring: 'found.)' ]) ifTrue: [
+		^ 'Jinja has the wrong error for a missing filter with keywords in a condition.' ].
 	^ self knownDifferences
 		  detect: [ :each | each first = aCase test and: [ each second includes: aCase number ] ]
 		  ifFound: [ :each | each third ]
@@ -104,7 +110,9 @@ JinjaComparison >> run [
 
 	cases do: [ :each |
 			each difference ifNotNil: [ :text |
-				(self class reasonFor: each) ifNil: [ differences add: each -> text ] ifNotNil: [ :reason | known add: each -> reason ] ] ]
+					(self class reasonFor: each difference: text)
+						ifNil: [ differences add: each -> text ]
+						ifNotNil: [ :reason | known add: each -> reason ] ] ]
 ]
 
 { #category : 'initialization' }

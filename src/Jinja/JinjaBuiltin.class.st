@@ -1,3 +1,13 @@
+"
+I am a filter, a test or a function that Jinja has itself. I come from a method of JinjaFilters, JinjaTests or JinjaGlobals: its pragma gives my name and the names of my arguments.
+
+A template can also use a filter as a value, so I am a `JinjaObject`.
+
+```smalltalk
+((JinjaBuiltin allIn: JinjaFilters) at: 'join') selector.
+	""#join:separator:attribute:""
+```
+"
 Class {
 	#name : 'JinjaBuiltin',
 	#superclass : 'JinjaObject',
@@ -52,9 +62,10 @@ JinjaBuiltin >> bind: arguments keywords: keywords [
 	^ signature bind: arguments keywords: keywords for: name
 ]
 
-{ #category : 'calling' }
+{ #category : 'template' }
 JinjaBuiltin >> call: arguments keywords: keywords in: aFrame [
 
+	aFrame run tick.
 	^ (aFrame context perform: kind) perform: selector withArguments: (self bind: arguments keywords: keywords)
 ]
 
@@ -89,7 +100,7 @@ JinjaBuiltin >> name [
 	^ name
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaBuiltin >> printTemplateOn: aStream in: aRun [
 
 	aStream

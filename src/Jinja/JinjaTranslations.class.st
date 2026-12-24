@@ -3,12 +3,14 @@ I add the tag `trans` and the functions `_`, `gettext`, `ngettext`, `pgettext` a
 
 I know no language. The program gives one block for each function, and a text without a translation stays as it is.
 
-	(JinjaEnvironment new
-		addExtension: (JinjaTranslations new
-			gettext: [ :text | text = 'Hello %(name)s!' ifTrue: [ 'Bonjour %(name)s !' ] ifFalse: [ text ] ];
-			ngettext: [ :one :many :count | count = 1 ifTrue: [ one ] ifFalse: [ many ] ]);
-		templateFromString: '{% trans name=""Ada"" %}Hello {{ name }}!{% endtrans %}') render.
-		""'Bonjour Ada !'""
+```smalltalk
+(JinjaEnvironment new
+	addExtension: (JinjaTranslations new
+		gettext: [ :text | text = 'Hello %(name)s!' ifTrue: [ 'Bonjour %(name)s !' ] ifFalse: [ text ] ];
+		ngettext: [ :one :many :count | count = 1 ifTrue: [ one ] ifFalse: [ many ] ]);
+	templateFromString: '{% trans name=""Ada"" %}Hello {{ name }}!{% endtrans %}') render.
+	""'Bonjour Ada !'""
+```
 
 With `usesNewStyle: true`, a function puts the variables into its text itself, as `{{ gettext(""Hello %(name)s!"", name=""Ada"") }}` does.
 "
@@ -28,7 +30,7 @@ Class {
 	#tag : 'Extensions'
 }
 
-{ #category : 'adding' }
+{ #category : 'accessing' }
 JinjaTranslations >> addTo: anEnvironment [
 
 	anEnvironment globalAt: '_' put: JinjaGettextAlias new.

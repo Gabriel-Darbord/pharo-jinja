@@ -33,5 +33,5 @@ JinjaFinalizeNode >> node: anObject [
 { #category : 'running' }
 JinjaFinalizeNode >> valueIn: aFrame [
 
-	^ aFrame run environment finalize call: { (node valueIn: aFrame) } keywords: #(  ) in: aFrame
+	^ aFrame run environment finalizeBlock call: { (node valueIn: aFrame) } keywords: #(  ) in: aFrame
 ]

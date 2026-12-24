@@ -75,6 +75,13 @@ JinjaPolicy >> nameOf: aSelector [
 	^ (aSelector copyReplaceAll: ':' with: '_') trimRight: [ :each | each = $_ ]
 ]
 
+{ #category : 'copying' }
+JinjaPolicy >> postCopy [
+
+	super postCopy.
+	messages := messages collect: [ :each | each copy ]
+]
+
 { #category : 'accessing' }
 JinjaPolicy >> selectorNamed: aString for: anObject [
 	"Answer the selector that a template may send, or nil."

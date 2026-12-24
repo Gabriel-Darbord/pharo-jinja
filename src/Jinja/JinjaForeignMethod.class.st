@@ -19,7 +19,7 @@ JinjaForeignMethod class >> receiver: anObject selector: aSelector [
 	^ self new setReceiver: anObject selector: aSelector
 ]
 
-{ #category : 'calling' }
+{ #category : 'template' }
 JinjaForeignMethod >> call: arguments keywords: keywords in: aFrame [
 
 	(keywords isEmpty and: [ arguments size = selector numArgs ]) ifFalse: [

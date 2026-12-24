@@ -1,5 +1,10 @@
 "
 I am a macro of a template, or the body of a `call` block, which is the `caller` of the macro that it calls. I remember the frame in which I was written, because my body can read its variables.
+
+```smalltalk
+(JinjaTemplate fromString: '{% macro bold(text) %}<b>{{ text }}</b>{% endmacro %}{{ bold(""tea"") }}') render.
+	""'<b>tea</b>'""
+```
 "
 Class {
 	#name : 'JinjaMacro',
@@ -58,7 +63,7 @@ JinjaMacro >> bindMore: arguments in: aFrame [
 						 size }) ]
 ]
 
-{ #category : 'calling' }
+{ #category : 'template' }
 JinjaMacro >> call: arguments keywords: keywords in: aFrame [
 	"The result is safe when the place of the call escapes, wherever I come from."
 
@@ -104,13 +109,19 @@ JinjaMacro >> name [
 	^ node name
 ]
 
-{ #category : 'printing' }
+{ #category : 'template' }
 JinjaMacro >> printTemplateOn: aStream in: aRun [
 
 	aStream
 		nextPutAll: '<Macro ';
 		nextPutAll: (self name ifNil: [ 'anonymous' ] ifNotNil: [ :name | JinjaText quote: name ]);
 		nextPut: $>
+]
+
+{ #category : 'accessing' }
+JinjaMacro >> pythonModule [
+
+	^ 'jinja2.runtime.'
 ]
 
 { #category : 'accessing' }

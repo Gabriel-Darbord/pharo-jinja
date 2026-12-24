@@ -52,7 +52,7 @@ JinjaTupleType >> isJsonArray [
 	^ true
 ]
 
-{ #category : 'accessing' }
+{ #category : 'values' }
 JinjaTupleType >> keyOf: aValue [
 
 	^ aValue collect: [ :each | each asJinjaValue jinjaType keyOf: each asJinjaValue ]
@@ -64,7 +64,7 @@ JinjaTupleType >> name [
 	^ 'tuple'
 ]
 
-{ #category : 'printing' }
+{ #category : 'values' }
 JinjaTupleType >> print: aValue on: aStream in: aRun [
 
 	aRun

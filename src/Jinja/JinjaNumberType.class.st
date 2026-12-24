@@ -52,7 +52,7 @@ JinjaNumberType >> does: aValue equal: anotherValue in: aRun [
 	^ type isNumeric and: [ (self numberFrom: aValue) = (type numberFrom: anotherValue) ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaNumberType >> floatFrom: aValue in: aRun [
 
 	^ JinjaFloats from: (self numberFrom: aValue)
@@ -79,7 +79,7 @@ JinjaNumberType >> imaginaryOf: aValue [
 		  ifFalse: [ 0.0 ]
 ]
 
-{ #category : 'converting' }
+{ #category : 'values' }
 JinjaNumberType >> integerFrom: aValue in: aRun [
 
 	^ JinjaFloats truncate: (self numberFrom: aValue)
@@ -111,13 +111,13 @@ JinjaNumberType >> isNumeric [
 	^ true
 ]
 
-{ #category : 'testing' }
+{ #category : 'values' }
 JinjaNumberType >> isTrue: aValue in: aRun [
 
 	^ aValue ~= 0
 ]
 
-{ #category : 'accessing' }
+{ #category : 'values' }
 JinjaNumberType >> keyOf: aValue [
 
 	^ self numberFrom: aValue

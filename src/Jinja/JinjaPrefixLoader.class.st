@@ -56,6 +56,7 @@ JinjaPrefixLoader >> sourceNamed: aString [
 { #category : 'accessing' }
 JinjaPrefixLoader >> templateNames [
 
-	^ (loaders associations flatCollect: [ :loader | loader value templateNames collect: [ :each | loader key , delimiter , each ] ])
-		  asArray sort
+	^ (loaders associations
+		   flatCollect: [ :loader | loader value templateNames collect: [ :each | loader key , delimiter , each ] ]
+		   as: Array) sort
 ]
