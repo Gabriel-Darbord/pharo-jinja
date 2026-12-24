@@ -152,7 +152,7 @@ JinjaRoutine >> template: anObject [
 JinjaRoutine >> variableNamed: aString level: anInteger [
 	"Answer the place of the name at this level of scopes, and make it when it is new."
 
-	^ (variables at: anInteger ifAbsentPut: [ Dictionary new ])
+	^ (variables at: anInteger ifAbsentPut: [ JinjaNameDictionary new ])
 		  at: aString
 		  ifAbsentPut: [ JinjaVariable name: aString routine: self index: self size + 1 ]
 ]

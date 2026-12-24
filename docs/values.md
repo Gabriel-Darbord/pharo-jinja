@@ -40,9 +40,9 @@ as which value, and how it is written.
 ## What an expression answers
 
 `JinjaExpression` answers objects, not texts. A list that the template made is a
-`JinjaList`, a tuple a `JinjaTuple`, a dictionary a `JinjaDict`, and a marked text a
-`JinjaMarkup`. They are collections and strings of Pharo, with some more messages. An
-undefined value is nil.
+`JinjaList`, a tuple a `JinjaTuple`, a dictionary a `JinjaDict`, a set that a method of a
+set makes a `JinjaSet`, and a marked text a `JinjaMarkup`. They are collections and
+strings of Pharo, with some more messages. An undefined value is nil.
 
 ## Your own objects
 

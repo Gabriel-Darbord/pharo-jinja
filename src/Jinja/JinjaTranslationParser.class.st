@@ -248,7 +248,7 @@ JinjaTranslationParser >> parseVariables [
 JinjaTranslationParser >> setParser: aParser [
 
 	parser := aParser.
-	variables := OrderedDictionary new.
+	variables := JinjaNameDictionary new.
 	references := OrderedCollection new.
 	usesNewStyle := trims := false
 ]

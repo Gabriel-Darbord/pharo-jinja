@@ -2,6 +2,8 @@
 I know the names of one scope of a template: which ones it sets, which ones it only reads, and where each one gets its value when the scope begins.
 
 I follow `jinja2.idtracking.Symbols`, because the rules of Jinja are particular: a name that is set in a loop starts with the value from outside, and that value comes back after the loop.
+
+Each part of a condition gets a `branch` of me. It knows my names through its `origin`, and holds only what is new, until I `merge:` the branches.
 "
 Class {
 	#name : 'JinjaSymbols',
@@ -12,7 +14,8 @@ Class {
 		'level',
 		'variables',
 		'loads',
-		'stores'
+		'stores',
+		'origin'
 	],
 	#category : 'Jinja-Binding',
 	#package : 'Jinja',
@@ -40,6 +43,13 @@ JinjaSymbols >> at: aVariable load: aLoad [
 	loads at: aVariable put: aLoad
 ]
 
+{ #category : 'accessing' }
+JinjaSymbols >> branch [
+	"Answer symbols for a part of a condition."
+
+	^ (self class new setParent: parent routine: routine level: level) setOrigin: self
+]
+
 { #category : 'private' }
 JinjaSymbols >> copyOf: aVariable [
 
@@ -64,6 +74,13 @@ JinjaSymbols >> define: aString load: aLoad [
 	^ variable
 ]
 
+{ #category : 'testing' }
+JinjaSymbols >> holds: aString [
+	"Answer whether the name has a variable in this scope."
+
+	^ (variables includesKey: aString) or: [ origin isNotNil and: [ origin holds: aString ] ]
+]
+
 { #category : 'accessing' }
 JinjaSymbols >> indexes [
 	"Answer the places of all variables of this scope."
@@ -75,6 +92,13 @@ JinjaSymbols >> indexes [
 JinjaSymbols >> innerIn: aRoutine [
 
 	^ self class new setParent: self routine: aRoutine level: level + 1
+]
+
+{ #category : 'testing' }
+JinjaSymbols >> isStored: aString [
+	"Answer whether this scope sets the name."
+
+	^ (stores includes: aString) or: [ origin isNotNil and: [ origin isStored: aString ] ]
 ]
 
 { #category : 'accessing' }
@@ -93,7 +117,7 @@ JinjaSymbols >> load: aString [
 { #category : 'accessing' }
 JinjaSymbols >> loadOf: aVariable [
 
-	^ loads at: aVariable ifAbsent: [ parent ifNotNil: [ parent loadOf: aVariable ] ]
+	^ loads at: aVariable ifAbsent: [ self outer ifNotNil: [ :outer | outer loadOf: aVariable ] ]
 ]
 
 { #category : 'accessing' }
@@ -105,15 +129,22 @@ JinjaSymbols >> loads [
 
 { #category : 'adding' }
 JinjaSymbols >> merge: branches [
-	"The branches are copies of me, for the parts of a condition. A name that only some of them set keeps its value from outside in the others."
+	"The branches are the parts of a condition. A name that only some of them set keeps its value from outside in the others."
 
 	| new |
-	new := (branches flatCollect: [ :each | each stores ] as: Set) difference: stores.
+	new := (branches flatCollect: [ :each | each stores ] as: JinjaNameSet) reject: [ :each | self isStored: each ].
 	branches do: [ :each | self addAllOf: each ].
-	new do: [ :each |
+	new sorted do: [ :each |
 			| outer |
 			outer := parent ifNotNil: [ parent variableNamed: each ].
 			self at: (self variableNamed: each) load: (outer ifNil: [ JinjaContextLoad new name: each ] ifNotNil: [ self copyOf: outer ]) ]
+]
+
+{ #category : 'private' }
+JinjaSymbols >> outer [
+	"Answer where I look for what I do not hold, or nil."
+
+	^ origin ifNil: [ parent ]
 ]
 
 { #category : 'private' }
@@ -134,19 +165,16 @@ JinjaSymbols >> parent [
 	^ parent
 ]
 
-{ #category : 'copying' }
-JinjaSymbols >> postCopy [
-
-	super postCopy.
-	variables := variables copy.
-	loads := loads copy.
-	stores := stores copy
-]
-
 { #category : 'accessing' }
 JinjaSymbols >> routine [
 
 	^ routine
+]
+
+{ #category : 'initialization' }
+JinjaSymbols >> setOrigin: aSymbols [
+
+	origin := aSymbols
 ]
 
 { #category : 'initialization' }
@@ -155,9 +183,9 @@ JinjaSymbols >> setParent: aSymbolsOrNil routine: aRoutine level: anInteger [
 	parent := aSymbolsOrNil.
 	routine := aRoutine.
 	level := anInteger.
-	variables := Dictionary new.
+	variables := JinjaNameDictionary new.
 	loads := OrderedDictionary new.
-	stores := Set new
+	stores := JinjaNameSet new
 ]
 
 { #category : 'adding' }
@@ -165,7 +193,7 @@ JinjaSymbols >> store: aString [
 	"The scope sets the name."
 
 	stores add: aString.
-	(variables includesKey: aString) ifTrue: [ ^ self ].
+	(self holds: aString) ifTrue: [ ^ self ].
 	self
 		define: aString
 		load:
@@ -177,7 +205,7 @@ JinjaSymbols >> storedVariables [
 	"Answer all variables that have been set, here or in the scopes around, by name."
 
 	| found current |
-	found := OrderedDictionary new.
+	found := JinjaNameDictionary new.
 	current := self.
 	[ current isNotNil ] whileTrue: [
 			current stores sorted do: [ :each | found at: each ifAbsentPut: [ self variableNamed: each ] ].
@@ -195,5 +223,5 @@ JinjaSymbols >> stores [
 JinjaSymbols >> variableNamed: aString [
 	"Answer the variable, or nil when no scope has it."
 
-	^ variables at: aString ifAbsent: [ parent ifNotNil: [ parent variableNamed: aString ] ]
+	^ variables at: aString ifAbsent: [ self outer ifNotNil: [ :outer | outer variableNamed: aString ] ]
 ]

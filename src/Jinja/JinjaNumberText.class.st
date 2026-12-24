@@ -74,7 +74,7 @@ JinjaNumberText class >> floatIn: aString [
 		          ifTrue: [ Float infinity ]
 		          ifFalse: [
 				          text = 'nan'
-					          ifTrue: [ Float nan ]
+					          ifTrue: [ Float nan copy ]
 					          ifFalse: [ self decimalIn: text ] ].
 	number ifNil: [ ^ nil ].
 	^ isNegative

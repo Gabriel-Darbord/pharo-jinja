@@ -97,7 +97,7 @@ JinjaTupleNode >> store: aValue in: aFrame [
 { #category : 'accessing' }
 JinjaTupleNode >> targetNames [
 
-	^ (items flatCollect: [ :each | each targetNames ] as: Set) asArray
+	^ (items flatCollect: [ :each | each targetNames ] as: JinjaNameSet) asArray
 ]
 
 { #category : 'running' }

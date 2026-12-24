@@ -77,6 +77,29 @@ over a limit then is left for the rendering, so preparing a template never signa
 `JinjaLimitError`. The rest of the work is reading the source, and takes time in proportion to its length.
 Check the length of a source that comes from the web.
 
+Only a template with very much to compute, or an image that is stopped meanwhile, uses up
+that second. Then the speed of the computer decides which constants are computed first. A
+few odd expressions give another result when they are left for the rendering, as
+[What differs from Python](differences.md#small-things) says.
+
+### Keys that are chosen to be slow
+
+A template can not choose keys that make a dictionary or a set slow, nor names that make
+its preparation slow. The place of a key depends on random numbers, which an image draws
+when the library is loaded into it. A place that gets crowded all the same is divided with
+a second hash.
+
+The numbers stay in the image when it is saved. If you give the image itself to others,
+draw new ones in it, and make all templates and environments anew after that:
+
+```smalltalk
+JinjaKeyTable drawNumbers.
+```
+
+This is for the dictionaries and sets that a template makes. A `Dictionary` or a `Set`
+that your program fills with keys from outside is one of Pharo, and is as slow as such
+keys make it.
+
 ### Between two looks at the time
 
 One operation on one long text, such as `urlize` or `pprint`, runs to its end before the

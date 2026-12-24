@@ -121,7 +121,7 @@ JinjaTemplate >> neededNames [
 JinjaTemplate >> newContextIn: aRun data: aDictionary [
 
 	| variables |
-	variables := environment globals copy.
+	variables := JinjaNameDictionary newFrom: environment globals.
 	aDictionary asDictionary keysAndValuesDo: [ :key :value | variables at: key asString put: value ].
 	^ self newContextIn: aRun sharing: variables
 ]

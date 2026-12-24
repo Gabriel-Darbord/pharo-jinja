@@ -37,7 +37,9 @@ JinjaMacro >> bind: arguments keywords: keywords in: aFrame [
 
 	| named hasCaller |
 	named := JinjaDict new.
-	keywords do: [ :each | named at: each key put: each value ].
+	keywords do: [ :each |
+			aFrame run tick.
+			named at: each key put: each value ].
 	hasCaller := node declaresCaller.
 	node arguments withIndexDo: [ :each :index |
 			aFrame

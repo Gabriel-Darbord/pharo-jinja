@@ -45,7 +45,9 @@ JinjaMappingType >> copyOf: aValue in: aRun [
 	<jinjaMethod: 'copy' arguments: #(  )>
 	| copy |
 	copy := JinjaDict new.
-	aValue keysAndValuesDo: [ :key :value | copy at: key asJinjaValue put: value ].
+	aValue keysAndValuesDo: [ :key :value |
+			aRun tick.
+			copy at: key asJinjaValue put: value ].
 	^ copy
 ]
 
@@ -217,8 +219,7 @@ JinjaMappingType >> popItemOf: aDictionary in: aRun [
 	<jinjaMutator: 'popitem' arguments: #(  )>
 	| last |
 	aDictionary isEmpty ifTrue: [ JinjaKeyError signal: (JinjaText quote: 'popitem(): dictionary is empty') ].
-	last := aDictionary associations last.
-	aDictionary removeKey: last key ifAbsent: [ ].
+	last := aDictionary removeLast.
 	^ JinjaTuple with: last key with: last value
 ]
 

@@ -83,7 +83,7 @@ JinjaBinder >> blockNodesIn: aNode [
 
 	| nodes names |
 	nodes := OrderedCollection new.
-	names := Set new.
+	names := JinjaNameSet new.
 	aNode allNodesDo: [ :each |
 			each isNamedBlock ifTrue: [
 					(names includes: each name) ifTrue: [
@@ -202,8 +202,8 @@ JinjaBinder >> setEnvironment: anEnvironment template: aTemplateOrNil source: aS
 	environment := anEnvironment.
 	template := aTemplateOrNil.
 	source := aString.
-	blocks := OrderedDictionary new.
-	neededNames := Set new.
+	blocks := JinjaNameDictionary new.
+	neededNames := JinjaNameSet new.
 	extendsCount := 0.
 	hasKnownExtends := false
 ]

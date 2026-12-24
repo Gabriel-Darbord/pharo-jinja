@@ -110,13 +110,13 @@ JinjaFrame >> loopVariables: anObject [
 { #category : 'accessing' }
 JinjaFrame >> noteBlockVariable: aString value: anObject [
 
-	(blockVariables ifNil: [ blockVariables := Dictionary new ]) at: aString put: anObject
+	(blockVariables ifNil: [ blockVariables := JinjaNameDictionary new ]) at: aString put: anObject
 ]
 
 { #category : 'accessing' }
 JinjaFrame >> noteLoopVariable: aString value: anObject [
 
-	(loopVariables ifNil: [ loopVariables := Dictionary new ]) at: aString put: anObject
+	(loopVariables ifNil: [ loopVariables := JinjaNameDictionary new ]) at: aString put: anObject
 ]
 
 { #category : 'accessing' }
@@ -187,7 +187,7 @@ JinjaFrame >> valuesOf: variableNodes [
 	"Answer a dictionary from the names of the variables to their values. Those without a value are not in it."
 
 	| values |
-	values := Dictionary new.
+	values := JinjaNameDictionary new.
 	variableNodes do: [ :each |
 			| value |
 			value := each storedValueIn: self.

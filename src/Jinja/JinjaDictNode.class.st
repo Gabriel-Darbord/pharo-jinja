@@ -76,7 +76,9 @@ JinjaDictNode >> valueIn: aFrame [
 			         computed := key valueIn: aFrame.
 			         computed -> (value valueIn: aFrame) ].
 	dictionary := JinjaDict new.
-	pairs do: [ :each | dictionary at: each key put: each value ].
+	pairs do: [ :each |
+			aFrame run tick.
+			dictionary at: each key put: each value ].
 	^ dictionary
 ]
 

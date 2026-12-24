@@ -83,7 +83,7 @@ JinjaCallableNode >> callerIndex [
 JinjaCallableNode >> checkArgumentsIn: aScope [
 
 	| names |
-	names := Set new.
+	names := JinjaNameSet new.
 	arguments do: [ :each |
 			(names includes: each name) ifTrue: [
 				aScope error: ('duplicate argument {1} in function definition' format: { (JinjaText quote: each name) }) at: each ].

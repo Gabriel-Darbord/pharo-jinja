@@ -78,9 +78,14 @@ JinjaSetType >> is: aValue atMost: anotherValue in: aRun [
 
 { #category : 'methods' }
 JinjaSetType >> is: aValue disjointFrom: anotherValue in: aRun [
+	"Stop at the first common element, as Python does. So an element after it that can not be a key is no error."
 
 	<jinjaMethod: 'isdisjoint' arguments: #( other #/ )>
-	^ (self intersectionOf: aValue with: { anotherValue } in: aRun) isEmpty
+	| keys |
+	keys := self keysOf: aValue in: aRun.
+	^ (aRun arrayFrom: anotherValue) noneSatisfy: [ :each |
+			  aRun tick.
+			  keys includesKey: each asJinjaValue ]
 ]
 
 { #category : 'comparing' }
@@ -164,11 +169,13 @@ JinjaSetType >> print: aValue on: aStream in: aRun [
 { #category : 'private' }
 JinjaSetType >> select: aBlock from: aSet comparedWith: aCollection in: aRun [
 
-	| keys |
+	| keys found |
 	keys := self keysOf: aCollection in: aRun.
-	^ aSet select: [ :each |
-			  aRun tick.
-			  aBlock value: each asJinjaValue value: keys ]
+	found := JinjaDict new.
+	aSet do: [ :each |
+			aRun tick.
+			(aBlock value: each asJinjaValue value: keys) ifTrue: [ found at: each asJinjaValue put: nil ] ].
+	^ JinjaSet keysOf: found
 ]
 
 { #category : 'collections' }
@@ -193,7 +200,7 @@ JinjaSetType >> symmetricDifferenceOf: aValue with: anotherValue in: aRun [
 
 	<jinjaMethod: 'symmetric_difference' arguments: #( other #/ )>
 	| other |
-	other := (self keysOf: (aRun arrayFrom: anotherValue) in: aRun) keys asSet.
+	other := JinjaSet keysOf: (self keysOf: (aRun arrayFrom: anotherValue) in: aRun).
 	^ self
 		  unionOf: (self differenceOf: aValue with: { other } in: aRun)
 		  with: { (self differenceOf: other with: { aValue } in: aRun) }
@@ -210,5 +217,5 @@ JinjaSetType >> unionOf: aValue with: others in: aRun [
 			(aRun arrayFrom: other) do: [ :each |
 					aRun tick.
 					keys at: each put: nil ] ].
-	^ keys keys asSet
+	^ JinjaSet keysOf: keys
 ]

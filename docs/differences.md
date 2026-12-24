@@ -26,6 +26,7 @@ for what this page lists.
 - The attribute `mapping` of what `keys()`, `values()` and `items()` answer.
 - The bytecode cache, native types, the compiler to modules of Python, and loaders for
   packages of Python.
+- What `dict` has in Python because it is a class, such as `dict.fromkeys`.
 - `policies` of an environment. `JinjaTranslations trims: true` replaces the one for
   `trimmed`.
 - The search for texts to translate in the sources of templates.
@@ -73,6 +74,11 @@ the same:
   an error here and not in Python.
 - A constant part that gives `inf` or `nan`, as in `{{ "{:e}".format("nan" | float) }}`,
   works here. Jinja writes it into its Python code as a name, and signals a `NameError`.
+- Jinja computes constants before the rendering, and a few odd expressions have another
+  result there: `{{ (-3) ** 8 is odd }}` is 1 and not -1, and `{{ (1.5)[0:] }}` is empty
+  and not a `JinjaTypeError`. It is the same here. But when the constants of one template
+  need more than a second, the later ones are left for the rendering, and have the other
+  result. See [Safety](safety.md#while-a-template-is-prepared).
 - When a list has more than 63 elements, and some of them can not be compared, `sort` can
   name another pair than Python in its error.
 - `{% debug %}` writes one name on each line.

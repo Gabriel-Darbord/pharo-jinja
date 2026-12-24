@@ -129,7 +129,7 @@ JinjaContext >> escaping: anObject [
 JinjaContext >> exported [
 
 	| exported |
-	exported := Dictionary new.
+	exported := JinjaNameDictionary new.
 	exportedNames do: [ :each | exported at: each put: (variables at: each) ].
 	^ exported
 ]
@@ -213,9 +213,9 @@ JinjaContext >> setRun: aRun name: aStringOrNil parent: aDictionary escaping: aJ
 	name := aStringOrNil.
 	parent := aDictionary.
 	escaping := aJinjaEscaping.
-	variables := Dictionary new.
-	blocks := Dictionary new.
-	exportedNames := Set new
+	variables := JinjaNameDictionary new.
+	blocks := JinjaNameDictionary new.
+	exportedNames := JinjaNameSet new
 ]
 
 { #category : 'accessing' }

@@ -478,14 +478,10 @@ JinjaFilters >> linkUrlsIn: aValue limit: aLimit isNoFollow: aBoolean target: aT
 
 	<jinjaFilter: 'urlize' arguments:
 	#( value #( trim_url_limit nil ) #( nofollow false ) #( target nil ) #( rel nil ) #( extra_schemes nil ) )>
-	| parts text |
-	parts := Set new.
-	(aRel isNotNil and: [ run isTrue: aRel ]) ifTrue: [ parts addAll: (JinjaText splitWords: (run textOf: aRel) limit: -1) ].
-	(run isTrue: aBoolean) ifTrue: [ parts add: 'nofollow' ].
-	parts add: 'noopener'.
+	| text |
 	text := (JinjaUrlizer in: run)
 		        limit: aLimit;
-		        rel: (' ' join: (parts asArray sorted: [ :a :b | (JinjaText is: b before: a) not ])) target: aTarget;
+		        rel: (self relFrom: aRel isNoFollow: aBoolean) target: aTarget;
 		        extraSchemes: schemes;
 		        textOf: (run escapedTextOf: aValue).
 	^ self isEscaping
@@ -640,6 +636,21 @@ JinjaFilters >> rejectByAttribute: aValue with: arguments keywords: keywords [
 		  keywords: keywords
 		  byAttribute: true
 		  keeping: false
+]
+
+{ #category : 'private' }
+JinjaFilters >> relFrom: aValue isNoFollow: aBoolean [
+	"Answer the words of the attribute `rel` of a link, each one once and in their order."
+
+	| words |
+	words := JinjaDict new.
+	(aValue isNotNil and: [ run isTrue: aValue ]) ifTrue: [
+			(JinjaText splitWords: (run textOf: aValue) limit: -1) do: [ :each |
+					run tick.
+					words at: each put: nil ] ].
+	(run isTrue: aBoolean) ifTrue: [ words at: 'nofollow' put: nil ].
+	words at: 'noopener' put: nil.
+	^ ' ' join: (run sort: words keys by: nil reversed: false)
 ]
 
 { #category : 'strings' }

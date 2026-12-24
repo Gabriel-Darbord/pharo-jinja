@@ -87,7 +87,7 @@ JinjaCaseReader >> float: aString [
 	aString = 'inf' ifTrue: [ ^ Float infinity ].
 	aString = '-inf' ifTrue: [ ^ Float infinity negated ].
 	^ aString = 'nan'
-		  ifTrue: [ Float nan ]
+		  ifTrue: [ Float nan copy ]
 		  ifFalse: [ (Number readFrom: (aString copyWithout: $+)) asFloat ]
 ]
 

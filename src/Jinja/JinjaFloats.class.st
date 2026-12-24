@@ -283,10 +283,10 @@ JinjaFloats class >> positive: aFloat power: anotherFloat [
 
 { #category : 'arithmetic' }
 JinjaFloats class >> power: aFloat by: anotherFloat [
-	"Answer what `**` of Python does."
+	"Answer what `**` of Python does. Each `nan` is an object of its own there, which counts when it is a key."
 
 	(anotherFloat = 0.0 or: [ aFloat = 1.0 ]) ifTrue: [ ^ 1.0 ].
-	(aFloat isNaN or: [ anotherFloat isNaN ]) ifTrue: [ ^ Float nan ].
+	(aFloat isNaN or: [ anotherFloat isNaN ]) ifTrue: [ ^ Float nan copy ].
 	anotherFloat isInfinite ifTrue: [ ^ self power: aFloat byInfinity: anotherFloat ].
 	aFloat isInfinite ifTrue: [ ^ self infinity: aFloat power: anotherFloat ].
 	aFloat = 0.0 ifTrue: [ ^ self zero: aFloat power: anotherFloat ].
@@ -428,7 +428,7 @@ JinjaFloats class >> remainder: aFloat by: anotherFloat [
 	"Answer what `fmod` of C does: the exact rest, with the sign of the first number."
 
 	| rest |
-	(aFloat isNaN or: [ anotherFloat isNaN or: [ aFloat isInfinite ] ]) ifTrue: [ ^ Float nan ].
+	(aFloat isNaN or: [ anotherFloat isNaN or: [ aFloat isInfinite ] ]) ifTrue: [ ^ Float nan copy ].
 	anotherFloat isInfinite ifTrue: [ ^ aFloat ].
 	rest := (aFloat asTrueFraction rem: anotherFloat asTrueFraction) asFloat.
 	^ (rest = 0.0 and: [ aFloat signBit = 1 ])

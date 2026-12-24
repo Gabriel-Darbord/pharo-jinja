@@ -12,7 +12,9 @@ Class {
 	#name : 'JinjaDict',
 	#superclass : 'Object',
 	#instVars : [
-		'associations'
+		'table',
+		'entries',
+		'size'
 	],
 	#category : 'Jinja-Values',
 	#package : 'Jinja',
@@ -28,10 +30,19 @@ JinjaDict class >> withAll: associations [
 	^ new
 ]
 
+{ #category : 'private' }
+JinjaDict >> addEntry: anEntry [
+
+	table add: anEntry.
+	entries addLast: anEntry.
+	anEntry index: entries size.
+	size := size + 1
+]
+
 { #category : 'accessing' }
 JinjaDict >> associations [
 
-	^ associations values asArray
+	^ (entries select: [ :each | each isNotNil ]) asArray
 ]
 
 { #category : 'accessing' }
@@ -43,28 +54,32 @@ JinjaDict >> at: aKey [
 { #category : 'accessing' }
 JinjaDict >> at: aKey ifAbsent: aBlock [
 
-	^ (associations at: (self keyFor: aKey) ifAbsent: [ ^ aBlock value ]) value
+	^ (table entryFor: (self keyFor: aKey)) ifNil: [ aBlock value ] ifNotNil: [ :entry | entry value ]
 ]
 
 { #category : 'accessing' }
 JinjaDict >> at: aKey put: aValue [
 	"An equal key that is there already stays, as in Python."
 
-	(associations at: (self keyFor: aKey) ifAbsentPut: [ aKey -> nil ]) value: aValue.
+	| key |
+	key := self keyFor: aKey.
+	(table entryFor: key)
+		ifNil: [ self addEntry: (JinjaDictEntry key: aKey value: aValue lookupKey: key) ]
+		ifNotNil: [ :entry | entry value: aValue ].
 	^ aValue
 ]
 
 { #category : 'testing' }
 JinjaDict >> includesKey: aKey [
 
-	^ associations includesKey: (self keyFor: aKey)
+	^ (table entryFor: (self keyFor: aKey)) isNotNil
 ]
 
 { #category : 'initialization' }
 JinjaDict >> initialize [
 
 	super initialize.
-	associations := OrderedDictionary new
+	self removeAll
 ]
 
 { #category : 'testing' }
@@ -100,26 +115,58 @@ JinjaDict >> keys [
 { #category : 'enumerating' }
 JinjaDict >> keysAndValuesDo: aBlock [
 
-	associations valuesDo: [ :each | aBlock value: each key value: each value ]
+	entries do: [ :each | each ifNotNil: [ aBlock value: each key value: each value ] ]
 ]
 
 { #category : 'removing' }
 JinjaDict >> removeAll [
 
-	associations removeAll
+	table := JinjaKeyTable new.
+	entries := OrderedCollection new.
+	size := 0
+]
+
+{ #category : 'private' }
+JinjaDict >> removeEmptyPlaces [
+
+	entries := entries select: [ :each | each isNotNil ].
+	entries withIndexDo: [ :each :index | each index: index ]
+]
+
+{ #category : 'private' }
+JinjaDict >> removeEntry: anEntry [
+	"The places in the middle stay empty for a while, so that many keys can be removed one after the other."
+
+	table remove: anEntry.
+	entries at: anEntry index put: nil.
+	size := size - 1.
+	[ entries isNotEmpty and: [ entries last isNil ] ] whileTrue: [ entries removeLast ].
+	entries size > (size * 2 + 8) ifTrue: [ self removeEmptyPlaces ]
 ]
 
 { #category : 'removing' }
 JinjaDict >> removeKey: aKey ifAbsent: aBlock [
 	"Answer the value that the key had."
 
-	^ (associations removeKey: (self keyFor: aKey) ifAbsent: [ ^ aBlock value ]) value
+	^ (table entryFor: (self keyFor: aKey)) ifNil: [ aBlock value ] ifNotNil: [ :entry |
+			  self removeEntry: entry.
+			  entry value ]
+]
+
+{ #category : 'removing' }
+JinjaDict >> removeLast [
+	"Remove the key that came last, and answer it with its value."
+
+	| last |
+	last := entries last.
+	self removeEntry: last.
+	^ last
 ]
 
 { #category : 'accessing' }
 JinjaDict >> size [
 
-	^ associations size
+	^ size
 ]
 
 { #category : 'accessing' }

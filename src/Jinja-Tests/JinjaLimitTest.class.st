@@ -108,6 +108,26 @@ JinjaLimitTest >> testKeyWithALongText [
 ]
 
 { #category : 'tests' }
+JinjaLimitTest >> testKeysWithTheSameHash [
+	"The keys are chosen so that Pharo puts them all into the same place of a dictionary."
+
+	| texts |
+	texts := '{% set all = [] %}{% for i in range(20000) %}{% set _ = all.append("{0:015b}".format(i).replace("0", "njkjojve").replace("1", "unufzzbm")) %}{% endfor %}'.
+	{
+		('{% set d = {} %}{% for k in range(315) %}{% set x = (k*88869751)%268435456 %}{% set y = d.update(range(x, x + 1780*268435456, 268435456)|batch(2)|list) %}{% endfor %}{{ d|length }}'
+		 -> '280350').
+		('{% set d = {} %}{% for k in range(169) %}{% set x = (k*106096291)%268435456 %}{% for j in range(724) %}{% set y = d.setdefault(x + j*268435456, 1) %}{% endfor %}{% endfor %}{{ d|length }}'
+		 -> '122356').
+		('{{ numbers.union(range(0, 268435456 * 90000, 268435456)) | length }}' -> '90000').
+		(texts , '{% set d = {}.fromkeys(all) %}{{ d.copy() == d }} {{ all | unique | list | length }} {{ dict(**d) | length }}'
+		 -> 'True 20000 20000').
+		(texts , '{{ "http://example.com" | urlize(rel=all | join(" ")) | length }}' -> '2420066') } do: [ :each |
+			| text |
+			self should: [ text := self render: each key with: { ('numbers' -> (Set with: 0)) } ] notTakeMoreThan: 8 seconds.
+			self assert: text equals: each value ]
+]
+
+{ #category : 'tests' }
 JinjaLimitTest >> testLargeCollectionOfTheProgram [
 	"It is never copied as a whole."
 
@@ -141,6 +161,19 @@ JinjaLimitTest >> testMemory [
 			#( '{% set a = "a" * 10 ** 6 %}{% set all = [] %}{% for i in range(99999) %}{% set _ = all.append(a[1:]) %}{% endfor %}'
 			   '{% set a = [1] * 10 ** 5 %}{% set all = [] %}{% for i in range(99999) %}{% set _ = all.append(a.copy()) %}{% endfor %}' )
 		failWithin: 10 seconds
+]
+
+{ #category : 'tests' }
+JinjaLimitTest >> testNamesWithTheSameHash [
+	"A template with chosen names is prepared as fast as any other one."
+
+	| names |
+	names := JinjaDictTest new keysWithOneHash: 3000.
+	#( '{{ {1} }}' '{% set {1} = 1 %}' '{% if {1} %}{% set {1} = 1 %}{% endif %}' '{% macro {1}() %}{% endmacro %}'
+	   '{% block {1} %}{% endblock %}' ) do: [ :each |
+			| source |
+			source := String streamContents: [ :stream | names do: [ :name | stream << (each copyReplaceAll: '{1}' with: name) ] ].
+			self should: [ self render: source with: #(  ) ] notTakeMoreThan: 3 seconds ]
 ]
 
 { #category : 'tests' }

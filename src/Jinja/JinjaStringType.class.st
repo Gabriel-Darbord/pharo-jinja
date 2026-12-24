@@ -350,7 +350,9 @@ JinjaStringType >> in: aValue tableFrom: aSource to: aTarget without: characters
 	table := JinjaDict new.
 	aTarget == #JinjaMissing ifTrue: [
 			aSource jinjaType isMapping ifFalse: [ JinjaTypeError signal: 'if you give only one argument to maketrans it must be a dict' ].
-			aSource keysAndValuesDo: [ :key :value | table at: (self codeOfKey: key asJinjaValue) put: value asJinjaValue ].
+			aSource keysAndValuesDo: [ :key :value |
+					aRun tick.
+					table at: (self codeOfKey: key asJinjaValue) put: value asJinjaValue ].
 			^ table ].
 	to := self string: aTarget orFail: 'maketrans() argument 2 must be str, not {1}'.
 	without := characters == #JinjaMissing
@@ -358,8 +360,12 @@ JinjaStringType >> in: aValue tableFrom: aSource to: aTarget without: characters
 		           ifFalse: [ self string: characters orFail: 'maketrans() argument 3 must be str, not {1}' ].
 	from := self string: aSource orFail: 'first maketrans argument must be a string if there is a second argument'.
 	from size = to size ifFalse: [ JinjaValueError signal: 'the first two maketrans arguments must have equal length' ].
-	from with: to do: [ :old :new | table at: old asInteger put: new asInteger ].
-	without do: [ :each | table at: each asInteger put: nil ].
+	from with: to do: [ :old :new |
+			aRun tick.
+			table at: old asInteger put: new asInteger ].
+	without do: [ :each |
+			aRun tick.
+			table at: each asInteger put: nil ].
 	^ table
 ]
 
@@ -873,6 +879,7 @@ JinjaStringType >> translate: aValue with: aTable in: aRun [
 	^ self result: (String streamContents: [ :stream |
 				   string do: [ :each |
 						   | found |
+						   aRun tick.
 						   aRun checkPositionOf: stream.
 						   found := type at: each asInteger of: aTable in: aRun.
 						   found == JinjaMissing

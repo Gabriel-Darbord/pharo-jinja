@@ -69,7 +69,7 @@ JinjaIfNode >> gatherIn: aSymbols [
 			 alternatives.
 			 otherwise } collect: [ :nodes |
 				 | branch |
-				 branch := aSymbols copy.
+				 branch := aSymbols branch.
 				 nodes do: [ :each | each gatherIn: branch ].
 				 branch ])
 ]

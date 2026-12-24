@@ -91,9 +91,9 @@ JinjaRequirements >> noteComputedTemplate [
 JinjaRequirements >> setTemplate: aTemplate [
 
 	template := aTemplate.
-	templates := Set new.
-	filters := Set new.
-	tests := Set new.
+	templates := JinjaNameSet new.
+	filters := JinjaNameSet new.
+	tests := JinjaNameSet new.
 	hasComputedTemplates := false.
 	template node allNodesDo: [ :each | each addRequirementsTo: self ]
 ]

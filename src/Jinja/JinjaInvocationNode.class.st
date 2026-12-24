@@ -26,6 +26,7 @@ JinjaInvocationNode >> add: aMapping to: associations in: aRun [
 			JinjaTypeError signal: 'argument after ** must be a mapping, not ' , (aMapping jinjaType nameOf: aMapping) ].
 	all := OrderedCollection withAll: associations.
 	aMapping keysAndValuesDo: [ :key :value |
+			aRun tick.
 			key isString ifFalse: [ JinjaTypeError signal: 'keywords must be strings' ].
 			(associations anySatisfy: [ :each | each key = key ]) ifTrue: [
 				JinjaTypeError signal: 'got multiple values for keyword argument ' , (JinjaText quote: key) ].
@@ -68,7 +69,7 @@ JinjaInvocationNode >> bindPartsIn: aScope [
 JinjaInvocationNode >> checkKeywordsIn: aScope [
 
 	| names |
-	names := Set new.
+	names := JinjaNameSet new.
 	keywords do: [ :each |
 			(names includes: each key) ifTrue: [ aScope error: 'keyword argument repeated: ' , each key at: self ].
 			names add: each key ]
