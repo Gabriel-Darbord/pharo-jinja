@@ -31,7 +31,7 @@ JinjaTranslationParser class >> on: aParser [
 
 { #category : 'nodes' }
 JinjaTranslationParser >> callFor: singular plural: pluralOrNil [
-	"The number is also one of the variables. Nodes change when they are bound, so that each place needs its own."
+	"The number is also one of the variables."
 
 	| name arguments |
 	name := 'gettext'.
@@ -43,7 +43,7 @@ JinjaTranslationParser >> callFor: singular plural: pluralOrNil [
 	pluralOrNil ifNotNil: [
 			arguments
 				add: (self constant: pluralOrNil);
-				add: count deepCopy.
+				add: count copyTree.
 			name := 'n' , name ].
 	^ (JinjaCallNode at: start)
 		  node: (self nodeFor: name);

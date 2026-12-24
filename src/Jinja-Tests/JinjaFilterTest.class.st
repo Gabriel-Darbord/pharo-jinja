@@ -149,10 +149,8 @@ JinjaFilterTest >> testText [
 	self assertExpressions:
 		#( '"hello wORLD" | capitalize' 'Hello world' '"hello-big world" | title' 'Hello-Big World' '"Ab" | upper ~ "Ab" | lower'
 		   'ABab' '" a " | trim' 'a' '"--a-" | trim("-")' 'a' '"a" | center(5) ~ "|"' '  a  |' '"a b  c" | wordcount'
-		   '3' '"abcabc" | replace("b", "X", 1)' 'aXcabc' '"a\nb" | indent' 'a
-    b' '"a\nb" | indent(2, true)'
-		   '  a
-  b' '"%s-%s" | format(1, 2)' '1-2' '"abc" | reverse' 'cba' '12 | string ~ "|"' '12|' )
+		   '3' '"abcabc" | replace("b", "X", 1)' 'aXcabc' '"a\nb" | indent | replace("\n", "/")' 'a/    b' '"a\nb" | indent(2, true) | replace("\n", "/")'
+		   '  a/  b' '"%s-%s" | format(1, 2)' '1-2' '"abc" | reverse' 'cba' '12 | string ~ "|"' '12|' )
 ]
 
 { #category : 'tests' }
@@ -160,12 +158,7 @@ JinjaFilterTest >> testTojson [
 
 	self assertExpressions:
 		#( '{"b": 1, "a": [1.5, none, true, "x<y>&''"]} | tojson' '{"a": [1.5, null, true, "x\u003cy\u003e\u0026\u0027"], "b": 1}'
-		   '[1, {"a": 2}] | tojson(indent=2)' '[
-  1,
-  {
-    "a": 2
-  }
-]' '"\u00e9" | tojson' '"\u00e9"' )
+		   '[1, {"a": 2}] | tojson(indent=2) | replace("\n", "/")' '[/  1,/  {/    "a": 2/  }/]' '"\u00e9" | tojson' '"\u00e9"' )
 ]
 
 { #category : 'tests' }
@@ -214,13 +207,9 @@ JinjaFilterTest >> testUrlizeLooksAtTheLimitForAnAddress [
 JinjaFilterTest >> testWordwrap [
 
 	self assertExpressions:
-		#( '"Hello there world" | wordwrap(6)' 'Hello
-there
-world' '"abcdefgh ij" | wordwrap(4)' 'abcd
-efgh
-ij' '"abcdefgh ij" | wordwrap(4, false)'
-		   'abcdefgh
-ij' '"a b c" | wordwrap(3, wrapstring="|")' 'a b|c' )
+		#( '("Hello there world" | wordwrap(6)).split("\n")' '[''Hello'', ''there'', ''world'']' '("abcdefgh ij" | wordwrap(4)).split("\n")'
+		   '[''abcd'', ''efgh'', ''ij'']' '("abcdefgh ij" | wordwrap(4, false)).split("\n")'
+		   '[''abcdefgh'', ''ij'']' '"a b c" | wordwrap(3, wrapstring="|")' 'a b|c' )
 ]
 
 { #category : 'tests' }

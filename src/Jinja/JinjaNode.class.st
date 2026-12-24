@@ -96,6 +96,26 @@ JinjaNode >> collectUndeclared: names into: found [
 	self childrenDo: [ :each | each collectUndeclared: names into: found ]
 ]
 
+{ #category : 'copying' }
+JinjaNode >> copyPart: anObject [
+	"Copy a node, or nodes in arrays and in the associations of keywords. Another object does not change."
+
+	(anObject isKindOf: JinjaNode) ifTrue: [ ^ anObject copyTree ].
+	anObject isArray ifTrue: [ ^ anObject collect: [ :each | self copyPart: each ] ].
+	(anObject isKindOf: Association) ifTrue: [ ^ anObject key -> (self copyPart: anObject value) ].
+	^ anObject
+]
+
+{ #category : 'copying' }
+JinjaNode >> copyTree [
+	"Nodes change when they are bound, so a node that is used in two places needs a copy for one of them, with all that is below it."
+
+	| copy |
+	copy := self shallowCopy.
+	1 to: self class instSize do: [ :index | copy instVarAt: index put: (self copyPart: (self instVarAt: index)) ].
+	^ copy
+]
+
 { #category : 'testing' }
 JinjaNode >> endsBody [
 	"Answer whether the nodes after me can never run."
