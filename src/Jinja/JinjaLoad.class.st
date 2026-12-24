@@ -13,6 +13,13 @@ Class {
 }
 
 { #category : 'accessing' }
+JinjaLoad >> contextName [
+	"Answer the name that is read from the context, or nil."
+
+	^ nil
+]
+
+{ #category : 'accessing' }
 JinjaLoad >> index [
 
 	^ index

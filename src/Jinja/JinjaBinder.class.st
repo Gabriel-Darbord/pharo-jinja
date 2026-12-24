@@ -22,7 +22,8 @@ Class {
 		'blocks',
 		'extendsCount',
 		'hasKnownExtends',
-		'foldingFrame'
+		'foldingFrame',
+		'neededNames'
 	],
 	#category : 'Jinja-Binding',
 	#package : 'Jinja',
@@ -56,7 +57,7 @@ JinjaBinder >> bindBlock: aBlockNode [
 	self declareSpecialNames: #( 'self' 'super' ) of: aBlockNode body in: scope.
 	aBlockNode analyzeIn: scope symbols.
 	routine
-		loads: scope symbols loads;
+		loads: scope loads;
 		body: (scope bindAll: aBlockNode body).
 	blocks at: aBlockNode name put: routine
 ]
@@ -73,7 +74,7 @@ JinjaBinder >> bindRootFrom: aTemplateNode [
 	self declareSpecialNames: #( 'self' ) of: aTemplateNode body in: scope.
 	aTemplateNode analyzeIn: scope symbols.
 	root
-		loads: scope symbols loads;
+		loads: scope loads;
 		body: (scope bindAll: aTemplateNode body)
 ]
 
@@ -147,6 +148,13 @@ JinjaBinder >> isTrue: aConstantNode [
 	^ frame run isTrue: (aConstantNode valueIn: frame)
 ]
 
+{ #category : 'accessing' }
+JinjaBinder >> neededNames [
+	"The names that some part of the template reads from the context."
+
+	^ neededNames
+]
+
 { #category : 'computing' }
 JinjaBinder >> newFoldingFrame [
 
@@ -194,6 +202,7 @@ JinjaBinder >> setEnvironment: anEnvironment template: aTemplateOrNil source: aS
 	template := aTemplateOrNil.
 	source := aString.
 	blocks := OrderedDictionary new.
+	neededNames := Set new.
 	extendsCount := 0.
 	hasKnownExtends := false
 ]

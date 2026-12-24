@@ -46,6 +46,19 @@ JinjaNode class >> undeclared: names in: nodes [
 	^ found
 ]
 
+{ #category : 'accessing' }
+JinjaNode >> addRequirementsTo: aRequirements [
+	"Tell what I need that the template does not hold."
+
+]
+
+{ #category : 'accessing' }
+JinjaNode >> addTemplatesTo: aRequirements [
+	"I give the name of a template, or several names. Mostly it is not known before I am computed."
+
+	aRequirements noteComputedTemplate
+]
+
 { #category : 'enumerating' }
 JinjaNode >> allNodesDo: aBlock [
 	"Evaluate the block for all nodes inside of me."

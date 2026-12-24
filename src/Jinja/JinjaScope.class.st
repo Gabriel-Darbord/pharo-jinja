@@ -311,6 +311,16 @@ JinjaScope >> isVolatile: anObject [
 ]
 
 { #category : 'binding' }
+JinjaScope >> loads [
+	"Answer what a frame has to do when the scope begins. The names that come from the context are what the template needs."
+
+	| loads |
+	loads := symbols loads.
+	loads do: [ :each | each contextName ifNotNil: [ :name | binder neededNames add: name ] ].
+	^ loads
+]
+
+{ #category : 'binding' }
 JinjaScope >> localsFor: aNode [
 	"Answer the nodes that read all variables that have been set around the node."
 

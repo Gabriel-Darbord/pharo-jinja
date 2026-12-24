@@ -12,6 +12,12 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'accessing' }
+JinjaListNode >> addTemplatesTo: aRequirements [
+
+	items do: [ :each | each addTemplatesTo: aRequirements ]
+]
+
 { #category : 'binding' }
 JinjaListNode >> bindIn: aScope [
 	"A template may change a list, so that each rendering needs a new one."

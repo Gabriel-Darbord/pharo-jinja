@@ -25,6 +25,13 @@ JinjaExpression class >> from: aString environment: anEnvironment [
 	^ self new setTemplate: (JinjaExpressionTemplate from: aString name: nil environment: anEnvironment)
 ]
 
+{ #category : 'accessing' }
+JinjaExpression >> requirements [
+	"Answer what I need to be computed: variables, filters, tests and functions."
+
+	^ template requirements
+]
+
 { #category : 'initialization' }
 JinjaExpression >> setTemplate: aTemplate [
 

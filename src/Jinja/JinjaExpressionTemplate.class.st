@@ -10,12 +10,11 @@ Class {
 }
 
 { #category : 'private' }
-JinjaExpressionTemplate >> bind: aString [
+JinjaExpressionTemplate >> nodeFrom: aParser [
+	"Make a template that sets one variable to the value of the expression."
 
-	| parser node body |
-	parser := JinjaParser on: aString syntax: environment syntax name: name.
-	source := parser source.
-	node := parser parseLoneExpression.
+	| node body |
+	node := aParser parseLoneExpression.
 	body := (JinjaAssignNode at: node)
 		        target: ((JinjaNameNode at: node)
 				         name: 'result';
@@ -23,5 +22,5 @@ JinjaExpressionTemplate >> bind: aString [
 				         yourself);
 		        node: node;
 		        yourself.
-	self bindNode: ((JinjaTemplateNode at: node) body: { body })
+	^ (JinjaTemplateNode at: node) body: { body }
 ]

@@ -32,7 +32,7 @@ JinjaAssignBlockNode >> bindIn: aScope [
 	scope checksExtends: false.
 	self analyzeIn: scope symbols.
 	filter ifNotNil: [ filter gatherIn: scope symbols ].
-	loads := scope symbols loads.
+	loads := scope loads.
 	body := scope bindAll: body.
 	captured := scope capturedFor: self.
 	index := captured index.

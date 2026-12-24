@@ -12,6 +12,12 @@ Class {
 	#tag : 'Binding'
 }
 
+{ #category : 'accessing' }
+JinjaContextLoad >> contextName [
+
+	^ name
+]
+
 { #category : 'running' }
 JinjaContextLoad >> loadIn: aFrame [
 

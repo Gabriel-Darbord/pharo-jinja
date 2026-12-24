@@ -12,6 +12,12 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'accessing' }
+JinjaTupleNode >> addTemplatesTo: aRequirements [
+
+	items do: [ :each | each addTemplatesTo: aRequirements ]
+]
+
 { #category : 'binding' }
 JinjaTupleNode >> bindIn: aScope [
 

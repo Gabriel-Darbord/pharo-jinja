@@ -21,7 +21,7 @@ JinjaAutoescapeNode >> bindIn: aScope [
 	| scope |
 	scope := aScope inner.
 	self analyzeIn: scope symbols.
-	loads := scope symbols loads.
+	loads := scope loads.
 	value := value bindIn: scope.
 	value isConstant
 		ifTrue: [ scope isEscaping: (scope binder isTrue: value) ]

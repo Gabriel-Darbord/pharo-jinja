@@ -10,6 +10,12 @@ Class {
 }
 
 { #category : 'accessing' }
+JinjaTestNode >> addRequirementsTo: aRequirements [
+
+	aRequirements addTest: name
+]
+
+{ #category : 'accessing' }
 JinjaTestNode >> directNodeClass [
 
 	^ JinjaDirectTestNode

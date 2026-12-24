@@ -55,7 +55,7 @@ JinjaCallableNode >> bindBodyIn: aScope [
 	scope checksExtends: false.
 	self analyzeIn: scope symbols.
 	self declareSpecialNamesIn: scope.
-	routine loads: scope symbols loads.
+	routine loads: scope loads.
 	argumentIndexes := arguments collect: [ :each | scope indexOf: each name ].
 	defaults := defaults collect: [ :each | each bindIn: scope ].
 	body := scope bindAll: body

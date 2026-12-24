@@ -12,6 +12,12 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'accessing' }
+JinjaConstantNode >> addTemplatesTo: aRequirements [
+
+	value jinjaType isText ifTrue: [ aRequirements addTemplate: value ]
+]
+
 { #category : 'binding' }
 JinjaConstantNode >> bindIn: aScope [
 

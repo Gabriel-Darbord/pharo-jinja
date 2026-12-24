@@ -29,7 +29,7 @@ JinjaWithNode >> bindIn: aScope [
 	| scope |
 	scope := aScope inner.
 	self analyzeIn: scope symbols.
-	loads := scope symbols loads.
+	loads := scope loads.
 	targets := targets collect: [ :each | each bindTargetIn: scope ].
 	values := values collect: [ :each | each bindIn: aScope ].
 	body := scope bindAll: body.

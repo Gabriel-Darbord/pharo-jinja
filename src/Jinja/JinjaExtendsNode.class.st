@@ -14,6 +14,12 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'accessing' }
+JinjaExtendsNode >> addRequirementsTo: aRequirements [
+
+	template addTemplatesTo: aRequirements
+]
+
 { #category : 'binding' }
 JinjaExtendsNode >> bindIn: aScope [
 

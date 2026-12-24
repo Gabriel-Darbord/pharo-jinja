@@ -53,7 +53,7 @@ JinjaForNode >> bindIn: aScope [
 	self needsLoopVariable ifTrue: [ loopIndex := (scope symbols declare: 'loop') index ].
 	self analyzeIn: scope symbols.
 	self bindOtherwiseIn: (aScope innerIn: scope routine).
-	loads := scope symbols loads.
+	loads := scope loads.
 	target := target bindTargetIn: scope.
 	body := scope bindAll: body.
 	indexes := scope symbols indexes.
@@ -64,7 +64,7 @@ JinjaForNode >> bindIn: aScope [
 JinjaForNode >> bindOtherwiseIn: aScope [
 
 	otherwise do: [ :each | each gatherIn: aScope symbols ].
-	otherwiseLoads := aScope symbols loads.
+	otherwiseLoads := aScope loads.
 	otherwise := aScope bindAll: otherwise.
 	otherwiseIndexes := aScope symbols indexes
 ]
@@ -78,7 +78,7 @@ JinjaForNode >> bindTestIn: aScope [
 	scope := aScope innerIn: testRoutine.
 	target declareIn: scope symbols.
 	test gatherIn: scope symbols.
-	testRoutine loads: scope symbols loads.
+	testRoutine loads: scope loads.
 	testTarget := target bindTargetIn: scope.
 	test := test bindIn: scope
 ]

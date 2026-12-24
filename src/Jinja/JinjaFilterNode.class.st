@@ -10,6 +10,12 @@ Class {
 }
 
 { #category : 'accessing' }
+JinjaFilterNode >> addRequirementsTo: aRequirements [
+
+	aRequirements addFilter: name
+]
+
+{ #category : 'accessing' }
 JinjaFilterNode >> directNodeClass [
 
 	^ JinjaDirectFilterNode

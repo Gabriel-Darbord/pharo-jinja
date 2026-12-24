@@ -19,7 +19,8 @@ Class {
 		'source',
 		'root',
 		'blocks',
-		'origin'
+		'origin',
+		'neededNames'
 	],
 	#category : 'Jinja-Running',
 	#package : 'Jinja',
@@ -43,11 +44,10 @@ JinjaTemplate class >> fromString: aString [
 JinjaTemplate >> bind: aString [
 	"The parser knows the source as it is with its line ends made the same, which is what the lines of errors count in."
 
-	| parser node |
+	| parser |
 	parser := environment parserOn: aString name: name.
 	source := parser source.
-	node := parser parse.
-	self bindNode: node
+	self bindNode: (self nodeFrom: parser)
 ]
 
 { #category : 'private' }
@@ -57,7 +57,8 @@ JinjaTemplate >> bindNode: aTemplateNode [
 	binder := JinjaBinder on: environment template: self source: source.
 	binder bind: aTemplateNode.
 	root := binder root.
-	blocks := binder blocks
+	blocks := binder blocks.
+	neededNames := binder neededNames
 ]
 
 { #category : 'accessing' }
@@ -109,6 +110,13 @@ JinjaTemplate >> name [
 	^ name
 ]
 
+{ #category : 'accessing' }
+JinjaTemplate >> neededNames [
+	"Answer the names that I read from the data or from the environment. JinjaTemplate>>#requirements tells them apart."
+
+	^ neededNames
+]
+
 { #category : 'private' }
 JinjaTemplate >> newContextIn: aRun data: aDictionary [
 
@@ -129,6 +137,19 @@ JinjaTemplate >> newContextIn: aRun sharing: aDictionary [
 		   escaping: (JinjaEscaping active: (environment escapesTemplateNamed: name)))
 		  addBlocksOf: self;
 		  yourself
+]
+
+{ #category : 'accessing' }
+JinjaTemplate >> node [
+	"Answer the template as a tree of nodes. It is read again each time, because the nodes that I render have changed."
+
+	^ self nodeFrom: (environment parserOn: source name: name)
+]
+
+{ #category : 'private' }
+JinjaTemplate >> nodeFrom: aParser [
+
+	^ aParser parse
 ]
 
 { #category : 'accessing' }
@@ -160,6 +181,13 @@ JinjaTemplate >> render: aDictionary [
 	| run |
 	run := JinjaRun in: environment.
 	^ run render: self in: (self newContextIn: run data: aDictionary)
+]
+
+{ #category : 'accessing' }
+JinjaTemplate >> requirements [
+	"Answer what I need to be rendered: variables, other templates, filters, tests and functions."
+
+	^ JinjaRequirements of: self
 ]
 
 { #category : 'accessing' }

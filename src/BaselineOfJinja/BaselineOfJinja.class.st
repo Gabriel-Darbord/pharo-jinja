@@ -35,12 +35,14 @@ BaselineOfJinja >> baseline: spec [
 			spec
 				package: 'Jinja';
 				package: 'Jinja-ChatTemplates' with: [ spec requires: #( 'Jinja' ) ];
-				package: 'Jinja-Tests' with: [ spec requires: #( 'Jinja-ChatTemplates' ) ];
+				package: 'Jinja-Inspector' with: [ spec requires: #( 'Jinja-ChatTemplates' ) ];
+				package: 'Jinja-Tests' with: [ spec requires: #( 'Jinja-Inspector' ) ];
 				package: 'Jinja-Comparison' with: [ spec requires: #( 'Jinja-ChatTemplates' 'Tokenizers' ) ].
 			spec
-				group: 'default' with: #( 'Core' 'Chat' );
+				group: 'default' with: #( 'Core' 'Chat' 'Inspector' );
 				group: 'Core' with: #( 'Jinja' );
 				group: 'Chat' with: #( 'Core' 'Jinja-ChatTemplates' );
+				group: 'Inspector' with: #( 'Chat' 'Jinja-Inspector' );
 				group: 'Tests' with: #( 'default' 'Jinja-Tests' );
 				group: 'Comparison' with: #( 'default' 'Jinja-Comparison' ).
 			spec postLoadDoIt: #resetEnvironments ]
