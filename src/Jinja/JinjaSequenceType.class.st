@@ -1,0 +1,244 @@
+"
+I am what `str`, `list`, `tuple` and `range` have in common: a size, elements by index from both ends, and slices.
+"
+Class {
+	#name : 'JinjaSequenceType',
+	#superclass : 'JinjaType',
+	#category : 'Jinja-Types',
+	#package : 'Jinja',
+	#tag : 'Types'
+}
+
+{ #category : 'accessing' }
+JinjaSequenceType >> at: aKey of: aValue in: aRun [
+
+	| type index size |
+	type := aKey jinjaType.
+	type isIntegral ifFalse: [ ^ JinjaMissing ].
+	index := type numberFrom: aKey.
+	size := (self elementsOf: aValue) size.
+	index < 0 ifTrue: [ index := index + size ].
+	^ (index between: 0 and: size - 1)
+		  ifTrue: [ self elementAt: index + 1 of: aValue ]
+		  ifFalse: [ JinjaMissing ]
+]
+
+{ #category : 'private' }
+JinjaSequenceType >> compare: aValue with: anotherValue sizes: aBlock in: aRun [
+
+	| left right index |
+	anotherValue jinjaType == self ifFalse: [ ^ JinjaMissing ].
+	left := self elementsOf: aValue.
+	right := self elementsOf: anotherValue.
+	index := self firstDifferenceOf: left and: right in: aRun.
+	^ index = 0
+		  ifTrue: [ aBlock value: left size value: right size ]
+		  ifFalse: [ aRun is: (left at: index) asJinjaValue lessThan: (right at: index) asJinjaValue ]
+]
+
+{ #category : 'accessing' }
+JinjaSequenceType >> copyOf: aValue at: aRange [
+	"Answer a sequence of the same type with the elements at the indexes, which are from 0."
+
+	self subclassResponsibility
+]
+
+{ #category : 'comparing' }
+JinjaSequenceType >> does: aValue contain: anotherValue in: aRun [
+
+	| elements |
+	elements := self elementsOf: aValue.
+	1 to: elements size do: [ :index | (aRun is: (elements at: index) sameAs: anotherValue) ifTrue: [ ^ true ] ].
+	^ false
+]
+
+{ #category : 'comparing' }
+JinjaSequenceType >> does: aValue equal: anotherValue in: aRun [
+
+	| left right |
+	anotherValue jinjaType == self ifFalse: [ ^ false ].
+	left := self elementsOf: aValue.
+	right := self elementsOf: anotherValue.
+	^ left size = right size and: [ (self firstDifferenceOf: left and: right in: aRun) = 0 ]
+]
+
+{ #category : 'accessing' }
+JinjaSequenceType >> elementAt: anIndex of: aValue [
+
+	^ (aValue at: anIndex) asJinjaValue
+]
+
+{ #category : 'accessing' }
+JinjaSequenceType >> elementsOf: aValue [
+	"Answer something that knows `at:` and `size`."
+
+	^ aValue
+]
+
+{ #category : 'comparing' }
+JinjaSequenceType >> firstDifferenceOf: aSequence and: anotherSequence in: aRun [
+	"Answer the index, from 1, of the first elements that are not equal, or 0."
+
+	^ aRun nest: [
+			  (1 to: (aSequence size min: anotherSequence size))
+				  detect: [ :index | (aRun is: (aSequence at: index) sameAs: (anotherSequence at: index)) not ]
+				  ifNone: [ 0 ] ]
+]
+
+{ #category : 'methods' }
+JinjaSequenceType >> indexIn: aValue of: anElement from: start to: stop run: aRun [
+
+	<jinjaMethod: 'index' arguments: #( value #( start 0 ) #( stop nil ) #/ )>
+	| elements range |
+	elements := self elementsOf: aValue.
+	range := JinjaRange
+		         of: elements size
+		         from: (self sliceBound: start)
+		         to: (self sliceBound: stop)
+		         by: 1.
+	range do: [ :index | (aRun is: (elements at: index + 1) sameAs: anElement) ifTrue: [ ^ index ] ].
+	JinjaValueError signal: ('{1} is not in {2}' format: {
+				 (aRun printOf: anElement).
+				 self name })
+]
+
+{ #category : 'comparing' }
+JinjaSequenceType >> indexOf: aValue in: aSequence run: aRun [
+	"Answer the index of the element, from 1, or 0."
+
+	| elements |
+	elements := self elementsOf: aSequence.
+	1 to: elements size do: [ :index | (aRun is: (elements at: index) sameAs: aValue) ifTrue: [ ^ index ] ].
+	^ 0
+]
+
+{ #category : 'comparing' }
+JinjaSequenceType >> is: aValue atMost: anotherValue in: aRun [
+
+	^ self
+		  compare: aValue
+		  with: anotherValue
+		  sizes: [ :size :anotherSize | size <= anotherSize ]
+		  in: aRun
+]
+
+{ #category : 'comparing' }
+JinjaSequenceType >> is: aValue lessThan: anotherValue in: aRun [
+
+	^ self
+		  compare: aValue
+		  with: anotherValue
+		  sizes: [ :size :anotherSize | size < anotherSize ]
+		  in: aRun
+]
+
+{ #category : 'testing' }
+JinjaSequenceType >> isIndexed: aValue [
+
+	^ true
+]
+
+{ #category : 'testing' }
+JinjaSequenceType >> isIterable: aValue [
+
+	^ true
+]
+
+{ #category : 'testing' }
+JinjaSequenceType >> isSized: aValue [
+
+	^ true
+]
+
+{ #category : 'testing' }
+JinjaSequenceType >> isTrue: aValue in: aRun [
+
+	^ (self elementsOf: aValue) size > 0
+]
+
+{ #category : 'accessing' }
+JinjaSequenceType >> iteratorOf: aValue in: aRun [
+
+	^ JinjaSequenceIterator on: (self elementsOf: aValue)
+]
+
+{ #category : 'operators' }
+JinjaSequenceType >> multiply: aValue with: anotherValue in: aRun [
+
+	| type count size |
+	type := anotherValue jinjaType.
+	type isIntegral ifFalse: [ ^ JinjaMissing ].
+	count := (type numberFrom: anotherValue) max: 0.
+	size := (self elementsOf: aValue) size.
+	aRun checkSize: size * count.
+	^ self repeat: aValue times: (size = 0
+			   ifTrue: [ 0 ]
+			   ifFalse: [ count ])
+]
+
+{ #category : 'methods' }
+JinjaSequenceType >> occurrencesOf: anElement in: aValue run: aRun [
+
+	<jinjaMethod: 'count' arguments: #( value #/ )>
+	| elements count |
+	elements := self elementsOf: aValue.
+	count := 0.
+	1 to: elements size do: [ :index | (aRun is: (elements at: index) sameAs: anElement) ifTrue: [ count := count + 1 ] ].
+	^ count
+]
+
+{ #category : 'private' }
+JinjaSequenceType >> printElementsOf: aValue on: aStream in: aRun [
+
+	aRun
+		printAll: ((1 to: aValue size) collect: [ :each | self elementAt: each of: aValue ])
+		on: aStream
+		using: [ :each | aRun print: each on: aStream ]
+]
+
+{ #category : 'operators' }
+JinjaSequenceType >> reflectedMultiply: aValue with: anotherValue in: aRun [
+
+	^ self multiply: aValue with: anotherValue in: aRun
+]
+
+{ #category : 'operators' }
+JinjaSequenceType >> repeat: aValue times: anInteger [
+
+	self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+JinjaSequenceType >> reversedElementsOf: aValue in: aRun [
+
+	| size |
+	size := (self elementsOf: aValue) size.
+	aRun checkSize: size.
+	^ (size to: 1 by: -1) collect: [ :each | self elementAt: each of: aValue ]
+]
+
+{ #category : 'accessing' }
+JinjaSequenceType >> sizeOf: aValue in: aRun [
+
+	^ (self elementsOf: aValue) size
+]
+
+{ #category : 'accessing' }
+JinjaSequenceType >> slice: aValue from: start to: stop by: step in: aRun [
+
+	^ self copyOf: aValue at: (JinjaRange
+			   of: (self elementsOf: aValue) size
+			   from: (self sliceBound: start)
+			   to: (self sliceBound: stop)
+			   by: (self sliceBound: step))
+]
+
+{ #category : 'private' }
+JinjaSequenceType >> sliceBound: aValue [
+
+	| type |
+	aValue ifNil: [ ^ nil ].
+	type := aValue jinjaType.
+	type isIntegral ifFalse: [ JinjaTypeError signal: 'slice indices must be integers or None or have an __index__ method' ].
+	^ type numberFrom: aValue
+]

@@ -1,0 +1,196 @@
+"
+I am `set`. A template can not write one, but the program can pass one.
+"
+Class {
+	#name : 'JinjaSetType',
+	#superclass : 'JinjaType',
+	#category : 'Jinja-Types',
+	#package : 'Jinja',
+	#tag : 'Types'
+}
+
+{ #category : 'printing' }
+JinjaSetType >> brackets [
+
+	^ '{}'
+]
+
+{ #category : 'methods' }
+JinjaSetType >> copyOf: aValue in: aRun [
+
+	<jinjaMethod: 'copy' arguments: #(  )>
+	^ aValue copy
+]
+
+{ #category : 'methods' }
+JinjaSetType >> differenceOf: aValue with: others in: aRun [
+
+	<jinjaMethod: 'difference' arguments: #( '*args' )>
+	^ others
+		  inject: aValue copy
+		  into: [ :found :other |
+		  self select: [ :each :keys | (keys includesKey: each) not ] from: found comparedWith: (aRun arrayFrom: other) ]
+]
+
+{ #category : 'comparing' }
+JinjaSetType >> does: aValue contain: anotherValue in: aRun [
+
+	^ (self keysOf: aValue) includesKey: anotherValue
+]
+
+{ #category : 'comparing' }
+JinjaSetType >> does: aValue equal: anotherValue in: aRun [
+
+	^ anotherValue jinjaType == self and: [ aValue size = anotherValue size and: [ self does: aValue includeAll: anotherValue ] ]
+]
+
+{ #category : 'comparing' }
+JinjaSetType >> does: aValue includeAll: aCollection [
+
+	| keys |
+	keys := self keysOf: aValue.
+	^ aCollection allSatisfy: [ :each | keys includesKey: each asJinjaValue ]
+]
+
+{ #category : 'methods' }
+JinjaSetType >> intersectionOf: aValue with: others in: aRun [
+
+	<jinjaMethod: 'intersection' arguments: #( '*args' )>
+	^ others
+		  inject: aValue copy
+		  into: [ :found :other |
+		  self select: [ :each :keys | keys includesKey: each ] from: found comparedWith: (aRun arrayFrom: other) ]
+]
+
+{ #category : 'comparing' }
+JinjaSetType >> is: aValue atMost: anotherValue in: aRun [
+
+	anotherValue jinjaType == self ifFalse: [ ^ JinjaMissing ].
+	^ self does: anotherValue includeAll: aValue
+]
+
+{ #category : 'methods' }
+JinjaSetType >> is: aValue disjointFrom: anotherValue in: aRun [
+
+	<jinjaMethod: 'isdisjoint' arguments: #( other #/ )>
+	^ (self intersectionOf: aValue with: { anotherValue } in: aRun) isEmpty
+]
+
+{ #category : 'comparing' }
+JinjaSetType >> is: aValue lessThan: anotherValue in: aRun [
+
+	anotherValue jinjaType == self ifFalse: [ ^ JinjaMissing ].
+	^ aValue size < anotherValue size and: [ self does: anotherValue includeAll: aValue ]
+]
+
+{ #category : 'methods' }
+JinjaSetType >> is: aValue subsetOf: anotherValue in: aRun [
+
+	<jinjaMethod: 'issubset' arguments: #( other #/ )>
+	^ self does: (aRun arrayFrom: anotherValue) includeAll: aValue
+]
+
+{ #category : 'methods' }
+JinjaSetType >> is: aValue supersetOf: anotherValue in: aRun [
+
+	<jinjaMethod: 'issuperset' arguments: #( other #/ )>
+	^ self does: aValue includeAll: (aRun arrayFrom: anotherValue)
+]
+
+{ #category : 'testing' }
+JinjaSetType >> isIterable: aValue [
+
+	^ true
+]
+
+{ #category : 'testing' }
+JinjaSetType >> isSized: aValue [
+
+	^ true
+]
+
+{ #category : 'testing' }
+JinjaSetType >> isTrue: aValue in: aRun [
+
+	^ aValue isNotEmpty
+]
+
+{ #category : 'accessing' }
+JinjaSetType >> iteratorOf: aValue in: aRun [
+
+	^ JinjaSequenceIterator on: aValue asArray
+]
+
+{ #category : 'accessing' }
+JinjaSetType >> keyOf: aValue [
+
+	self failUnhashable: aValue
+]
+
+{ #category : 'private' }
+JinjaSetType >> keysOf: aCollection [
+	"Answer a dictionary with the elements as keys, because it knows which of them Python takes for the same."
+
+	| keys |
+	keys := JinjaDict new.
+	aCollection do: [ :each | keys at: each asJinjaValue put: nil ].
+	^ keys
+]
+
+{ #category : 'accessing' }
+JinjaSetType >> name [
+
+	^ 'set'
+]
+
+{ #category : 'printing' }
+JinjaSetType >> print: aValue on: aStream in: aRun [
+
+	aValue ifEmpty: [ ^ aStream nextPutAll: 'set()' ].
+	aStream nextPut: ${.
+	aRun printAll: aValue asArray on: aStream using: [ :each | aRun print: each asJinjaValue on: aStream ].
+	aStream nextPut: $}
+]
+
+{ #category : 'private' }
+JinjaSetType >> select: aBlock from: aSet comparedWith: aCollection [
+
+	| keys |
+	keys := self keysOf: aCollection.
+	^ aSet select: [ :each | aBlock value: each asJinjaValue value: keys ]
+]
+
+{ #category : 'accessing' }
+JinjaSetType >> sizeOf: aValue in: aRun [
+
+	^ aValue size
+]
+
+{ #category : 'operators' }
+JinjaSetType >> subtract: aValue with: anotherValue in: aRun [
+
+	anotherValue jinjaType == self ifFalse: [ ^ JinjaMissing ].
+	^ self select: [ :each :keys | (keys includesKey: each) not ] from: aValue comparedWith: anotherValue
+]
+
+{ #category : 'methods' }
+JinjaSetType >> symmetricDifferenceOf: aValue with: anotherValue in: aRun [
+
+	<jinjaMethod: 'symmetric_difference' arguments: #( other #/ )>
+	| other |
+	other := (aRun arrayFrom: anotherValue) asSet.
+	^ self
+		  unionOf: (self differenceOf: aValue with: { other } in: aRun)
+		  with: { (self differenceOf: other with: { aValue } in: aRun) }
+		  in: aRun
+]
+
+{ #category : 'methods' }
+JinjaSetType >> unionOf: aValue with: others in: aRun [
+
+	<jinjaMethod: 'union' arguments: #( '*args' )>
+	| keys |
+	keys := self keysOf: aValue.
+	others do: [ :other | (aRun arrayFrom: other) do: [ :each | keys at: each put: nil ] ].
+	^ keys keys asSet
+]

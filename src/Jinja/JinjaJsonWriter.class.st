@@ -1,0 +1,221 @@
+"
+I write a value as JSON, character by character as `json.dumps` of Python does.
+
+- `indent:` takes a number of spaces or a string, and puts each element on a line of its own.
+- `sortsKeys:` sorts the keys of dictionaries.
+- `isAscii:` writes every other character as `\u....`.
+"
+Class {
+	#name : 'JinjaJsonWriter',
+	#superclass : 'Object',
+	#instVars : [
+		'run',
+		'stream',
+		'indent',
+		'itemSeparator',
+		'keySeparator',
+		'sortsKeys',
+		'isAscii',
+		'open'
+	],
+	#category : 'Jinja-Filters',
+	#package : 'Jinja',
+	#tag : 'Filters'
+}
+
+{ #category : 'instance creation' }
+JinjaJsonWriter class >> in: aRun [
+
+	^ self new setRun: aRun
+]
+
+{ #category : 'accessing' }
+JinjaJsonWriter >> indent: aValue [
+	"Take a number of spaces, a string, or nil for one line."
+
+	aValue ifNil: [ ^ indent := nil ].
+	indent := aValue jinjaType isText
+		          ifTrue: [ run textOf: aValue ]
+		          ifFalse: [ self spaces: (run integer: aValue) ].
+	itemSeparator := ','
+]
+
+{ #category : 'accessing' }
+JinjaJsonWriter >> isAscii: aBoolean [
+
+	isAscii := aBoolean
+]
+
+{ #category : 'accessing' }
+JinjaJsonWriter >> itemSeparator: aString keySeparator: anotherString [
+
+	itemSeparator := aString.
+	keySeparator := anotherString
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> keyFrom: aValue [
+
+	aValue ifNil: [ ^ 'null' ].
+	aValue == true ifTrue: [ ^ 'true' ].
+	aValue == false ifTrue: [ ^ 'false' ].
+	aValue jinjaType isText ifTrue: [ ^ run textOf: aValue ].
+	aValue jinjaType isNumeric ifTrue: [ ^ self textOfNumber: aValue ].
+	^ JinjaTypeError signal: 'keys must be str, int, float, bool or None, not ' , (aValue jinjaType nameOf: aValue)
+]
+
+{ #category : 'initialization' }
+JinjaJsonWriter >> setRun: aRun [
+
+	run := aRun.
+	isAscii := true.
+	sortsKeys := false.
+	itemSeparator := ', '.
+	keySeparator := ': '.
+	open := OrderedCollection new
+]
+
+{ #category : 'accessing' }
+JinjaJsonWriter >> sortsKeys: aBoolean [
+
+	sortsKeys := aBoolean
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> spaces: anInteger [
+
+	anInteger > 0 ifFalse: [ ^ '' ].
+	run checkSize: anInteger.
+	^ String new: anInteger withAll: Character space
+]
+
+{ #category : 'writing' }
+JinjaJsonWriter >> textOf: aValue [
+
+	^ String streamContents: [ :aStream |
+			  stream := aStream.
+			  self write: aValue ]
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> textOfNumber: aValue [
+
+	aValue isFloat ifTrue: [
+			aValue isNaN ifTrue: [ ^ 'NaN' ].
+			aValue isInfinite ifTrue: [
+					^ aValue > 0
+						  ifTrue: [ 'Infinity' ]
+						  ifFalse: [ '-Infinity' ] ] ].
+	^ run textOf: aValue
+]
+
+{ #category : 'writing' }
+JinjaJsonWriter >> write: aValue [
+
+	| type |
+	type := aValue jinjaType.
+	run tick.
+	aValue ifNil: [ ^ stream nextPutAll: 'null' ].
+	aValue == true ifTrue: [ ^ stream nextPutAll: 'true' ].
+	aValue == false ifTrue: [ ^ stream nextPutAll: 'false' ].
+	type isText ifTrue: [ ^ self writeString: (run textOf: aValue) ].
+	type isNumeric ifTrue: [ ^ self writeNumber: aValue ].
+	type isMapping ifTrue: [ ^ self write: aValue with: [ self writeDictionary: aValue ] ].
+	type isJsonArray ifTrue: [ ^ self write: aValue with: [ self writeArray: aValue ] ].
+	JinjaTypeError signal: ('Object of type {1} is not JSON serializable' format: { (type nameOf: aValue) })
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> write: aValue with: aBlock [
+	"Write a value that holds others."
+
+	(open anySatisfy: [ :each | each == aValue ]) ifTrue: [ JinjaValueError signal: 'Circular reference detected' ].
+	open addLast: aValue.
+	run nest: aBlock.
+	open removeLast
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> writeAll: elements with: aBlock [
+
+	elements ifEmpty: [ ^ self ].
+	elements withIndexDo: [ :each :index |
+			| start |
+			start := stream position.
+			index > 1 ifTrue: [ stream nextPutAll: itemSeparator ].
+			self writeLineAt: open size.
+			aBlock value: each.
+			run checkSize: stream position - start ].
+	self writeLineAt: open size - 1
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> writeArray: aValue [
+
+	stream nextPut: $[.
+	self writeAll: aValue asArray with: [ :each | self write: each asJinjaValue ].
+	stream nextPut: $]
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> writeCharacter: aCharacter [
+
+	| code index |
+	code := aCharacter asInteger.
+	(code >= 32 and: [ code ~= 34 and: [ code ~= 92 and: [ isAscii not or: [ code < 127 ] ] ] ]) ifTrue: [
+		^ stream nextPut: aCharacter ].
+	index := #( 34 92 10 13 9 12 8 ) indexOf: code.
+	index > 0 ifTrue: [
+			^ stream
+				  nextPut: $\;
+				  nextPut: ('"\nrtfb' at: index) ].
+	code <= 16rFFFF ifTrue: [ ^ self writeCode: code ].
+	self writeCode: 16rD800 + (code - 16r10000 bitShift: -10).
+	self writeCode: 16rDC00 + (code - 16r10000 bitAnd: 16r3FF)
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> writeCode: anInteger [
+
+	JinjaText
+		hexadecimal: anInteger
+		size: 4
+		prefix: '\u'
+		on: stream
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> writeDictionary: aValue [
+
+	| pairs |
+	pairs := aValue associations asArray.
+	sortsKeys ifTrue: [ pairs := run sort: pairs by: [ :each | each key asJinjaValue ] reversed: false ].
+	stream nextPut: ${.
+	self writeAll: pairs with: [ :each |
+			self writeString: (self keyFrom: each key asJinjaValue).
+			stream nextPutAll: keySeparator.
+			self write: each value asJinjaValue ].
+	stream nextPut: $}
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> writeLineAt: aLevel [
+
+	indent ifNil: [ ^ self ].
+	stream nextPut: Character lf.
+	aLevel timesRepeat: [ stream nextPutAll: indent ]
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> writeNumber: aValue [
+
+	stream nextPutAll: (self textOfNumber: aValue)
+]
+
+{ #category : 'private' }
+JinjaJsonWriter >> writeString: aString [
+
+	stream nextPut: $".
+	aString do: [ :each | self writeCharacter: each ].
+	stream nextPut: $"
+]
