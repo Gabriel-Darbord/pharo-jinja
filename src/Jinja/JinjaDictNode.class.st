@@ -68,13 +68,15 @@ JinjaDictNode >> kindName [
 
 { #category : 'running' }
 JinjaDictNode >> valueIn: aFrame [
+	"All keys and values are computed before the first key is looked at, so an error in one of them comes before a key that can not be one."
 
-	| dictionary |
+	| pairs dictionary |
+	pairs := keys with: values collect: [ :key :value |
+			         | computed |
+			         computed := key valueIn: aFrame.
+			         computed -> (value valueIn: aFrame) ].
 	dictionary := JinjaDict new.
-	keys with: values do: [ :key :value |
-			| computed |
-			computed := key valueIn: aFrame.
-			dictionary at: computed put: (value valueIn: aFrame) ].
+	pairs do: [ :each | dictionary at: each key put: each value ].
 	^ dictionary
 ]
 

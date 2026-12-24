@@ -176,9 +176,9 @@ JinjaUrlizer >> isWebAddress: aString [
 
 { #category : 'accessing' }
 JinjaUrlizer >> limit: aValue [
-	"The text of a link has at most so many characters. Nil is no limit."
+	"The text of a link has at most so many characters. Nil is no limit. Another value than a number fails at the first link, as in Python."
 
-	limit := aValue ifNotNil: [ run integer: aValue ]
+	limit := aValue
 ]
 
 { #category : 'accessing' }
@@ -216,10 +216,12 @@ JinjaUrlizer >> setRun: aRun [
 { #category : 'private' }
 JinjaUrlizer >> shorten: aString [
 
-	(limit isNil or: [ aString size <= limit ]) ifTrue: [ ^ aString ].
-	^ (aString first: (limit < 0
-			    ifTrue: [ aString size + limit max: 0 ]
-			    ifFalse: [ limit ])) , '...'
+	(limit isNil or: [ (run is: aString size related: #> to: limit) not ]) ifTrue: [ ^ aString ].
+	^ (run
+		   slice: aString
+		   from: nil
+		   to: limit
+		   by: nil) , '...'
 ]
 
 { #category : 'private' }

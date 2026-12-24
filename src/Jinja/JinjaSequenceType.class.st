@@ -33,7 +33,7 @@ JinjaSequenceType >> compare: aValue with: anotherValue sizes: aBlock in: aRun [
 	index := self firstDifferenceOf: left and: right in: aRun.
 	^ index = 0
 		  ifTrue: [ aBlock value: left size value: right size ]
-		  ifFalse: [ aRun is: (left at: index) asJinjaValue lessThan: (right at: index) asJinjaValue ]
+		  ifFalse: [ aRun isElement: (left at: index) asJinjaValue before: (right at: index) asJinjaValue ]
 ]
 
 { #category : 'accessing' }

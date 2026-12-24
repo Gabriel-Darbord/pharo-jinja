@@ -10,6 +10,25 @@ Class {
 }
 
 { #category : 'tests' }
+JinjaValueTest >> testComparisonNamesTheTypesInTheirOrder [
+
+	self assertExpressionsFail: #( #( '1 > "a"' 'TypeError' '''>'' not supported between instances of ''int'' and ''str''' )
+		   #( '[1] >= ["a"]' 'TypeError' '''>='' not supported between instances of ''int'' and ''str''' )
+		   #( '(1, 2) <= (1, "a")' 'TypeError' '''<='' not supported between instances of ''int'' and ''str''' )
+		   #( 'one > two' 'UndefinedError' '''one'' is undefined' ) )
+]
+
+{ #category : 'tests' }
+JinjaValueTest >> testDictionaryIsMadeAfterItsValues [
+
+	self
+		assert: '{{ {[x]: 2, 3: x // 0} }}'
+		with: { ('x' -> 1) } asDictionary
+		fails: JinjaZeroDivisionError
+		saying: 'integer division or modulo by zero'
+]
+
+{ #category : 'tests' }
 JinjaValueTest >> testDictionaryKeys [
 
 	self assertExpressions: #( '{1: "a", 1.0: "b", true: "c"}' '{1: ''c''}' '{(1, 2): "a"}[(1, 2)]' 'a' ).

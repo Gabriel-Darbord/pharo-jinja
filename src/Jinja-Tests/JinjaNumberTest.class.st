@@ -47,6 +47,14 @@ JinjaNumberTest >> testPrintFloat [
 ]
 
 { #category : 'tests' }
+JinjaNumberTest >> testPrintFloatBetweenTwoTexts [
+	"The exact value of the first ones is in the middle of two texts: the even one is right, but not when it belongs to another float."
+
+	self assertExpressions:
+		#( '1000000000000000.0 / 1.3' '769230769230769.2' '549755813888.03125' '549755813888.0312' '2.0 ** -24' '5.960464477539063e-08' )
+]
+
+{ #category : 'tests' }
 JinjaNumberTest >> testRound [
 
 	self assertExpressions:

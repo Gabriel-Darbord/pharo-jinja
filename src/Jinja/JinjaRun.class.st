@@ -19,7 +19,8 @@ Class {
 		'context',
 		'maximumMemory',
 		'outermost',
-		'marks'
+		'marks',
+		'operator'
 	],
 	#category : 'Jinja-Running',
 	#package : 'Jinja',
@@ -152,24 +153,31 @@ JinjaRun >> checkSize: anInteger [
 	self tick
 ]
 
-{ #category : 'comparing' }
-JinjaRun >> compare: aValue with: anotherValue using: aSelector symbol: aSymbol [
-	"The symbol is the operator in the template, for the error."
+{ #category : 'values' }
+JinjaRun >> compare: aValue with: anotherValue symbol: aSymbol [
+	"The symbol is the operator in the template: `<`, `<=`, `>` or `>=`. The types only know the first two, so the values change places for the others."
 
-	| type result |
+	| type anotherType result |
 	self tick.
+	operator := aSymbol.
 	type := aValue jinjaType.
-	result := type
-		          perform: aSelector
-		          with: aValue
-		          with: anotherValue
-		          with: self.
+	anotherType := anotherValue jinjaType.
+	type isUndefined ifTrue: [ aValue failIn: self ].
+	anotherType isUndefined ifTrue: [ anotherValue failIn: self ].
+	result := aSymbol == #<
+		          ifTrue: [ type is: aValue lessThan: anotherValue in: self ]
+		          ifFalse: [
+				          aSymbol == #'<='
+					          ifTrue: [ type is: aValue atMost: anotherValue in: self ]
+					          ifFalse: [
+							          aSymbol == #>
+								          ifTrue: [ anotherType is: anotherValue lessThan: aValue in: self ]
+								          ifFalse: [ anotherType is: anotherValue atMost: aValue in: self ] ] ].
 	result == JinjaMissing ifFalse: [ ^ result ].
-	anotherValue jinjaType isUndefined ifTrue: [ anotherValue failIn: self ].
 	JinjaTypeError signal: ('{1} not supported between instances of {2} and {3}' format: {
 				 (JinjaText quote: aSymbol).
 				 (JinjaText quote: (type nameOf: aValue)).
-				 (JinjaText quote: (anotherValue jinjaType nameOf: anotherValue)) })
+				 (JinjaText quote: (anotherType nameOf: anotherValue)) })
 ]
 
 { #category : 'computing' }
@@ -306,11 +314,7 @@ JinjaRun >> integer: aValue [
 { #category : 'comparing' }
 JinjaRun >> is: aValue lessThan: anotherValue [
 
-	^ self
-		  compare: aValue
-		  with: anotherValue
-		  using: #is:lessThan:in:
-		  symbol: #<
+	^ self compare: aValue with: anotherValue symbol: #<
 ]
 
 { #category : 'comparing' }
@@ -320,24 +324,7 @@ JinjaRun >> is: aValue related: aSymbol to: anotherValue [
 	aSymbol == #'!=' ifTrue: [ ^ (self does: aValue equal: anotherValue) not ].
 	aSymbol == #in ifTrue: [ ^ self does: anotherValue contain: aValue ].
 	aSymbol == #notIn ifTrue: [ ^ (self does: anotherValue contain: aValue) not ].
-	aSymbol == #< ifTrue: [ ^ self is: aValue lessThan: anotherValue ].
-	aSymbol == #> ifTrue: [
-			^ self
-				  compare: anotherValue
-				  with: aValue
-				  using: #is:lessThan:in:
-				  symbol: #> ].
-	aSymbol == #'<=' ifTrue: [
-			^ self
-				  compare: aValue
-				  with: anotherValue
-				  using: #is:atMost:in:
-				  symbol: #'<=' ].
-	^ self
-		  compare: anotherValue
-		  with: aValue
-		  using: #is:atMost:in:
-		  symbol: #'>='
+	^ self compare: aValue with: anotherValue symbol: aSymbol
 ]
 
 { #category : 'comparing' }
@@ -347,6 +334,15 @@ JinjaRun >> is: aValue sameAs: anotherValue [
 	aValue == anotherValue ifTrue: [ ^ true ].
 	self tick.
 	^ self does: aValue asJinjaValue equal: anotherValue asJinjaValue
+]
+
+{ #category : 'values' }
+JinjaRun >> isElement: aValue before: anotherValue [
+	"Compare the first elements that differ of two sequences, with the operator that compares the sequences. An error names the elements in the order of the template."
+
+	^ (operator == #> or: [ operator == #'>=' ])
+		  ifTrue: [ self compare: anotherValue with: aValue symbol: operator ]
+		  ifFalse: [ self compare: aValue with: anotherValue symbol: operator ]
 ]
 
 { #category : 'testing' }
@@ -607,8 +603,8 @@ JinjaRun >> sort: anArray by: aBlockOrNil reversed: aBoolean [
 	pairs := anArray collect: [ :each |
 		         (aBlockOrNil ifNil: [ each asJinjaValue ] ifNotNil: [ aBlockOrNil value: each asJinjaValue ]) -> each ].
 	pairs := aBoolean
-		         ifTrue: [ pairs sorted: [ :a :b | (self is: a key lessThan: b key) not ] ]
-		         ifFalse: [ pairs sorted: [ :a :b | (self is: b key lessThan: a key) not ] ].
+		         ifTrue: [ ((JinjaSorter in: self) sort: pairs reversed) reversed ]
+		         ifFalse: [ (JinjaSorter in: self) sort: pairs ].
 	^ pairs collect: [ :each | each value ]
 ]
 

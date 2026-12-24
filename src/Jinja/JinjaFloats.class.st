@@ -42,6 +42,19 @@ JinjaFloats class >> divide: anInteger by: anotherInteger [
 		  ifFalse: [ float ]
 ]
 
+{ #category : 'private' }
+JinjaFloats class >> evenDigitsOf: aFloat like: digits [
+	"Two texts of the same length can be equally near to a float. Pharo takes the larger one, and Python the even one: 769230769230769.25 is printed with .2 at its end. Shorter texts are never equally near. The floats below a power of two are nearer together than those above it, so the even text can belong to another float."
+
+	| nearest |
+	(digits size < 15 or: [ digits last digitValue even ]) ifTrue: [ ^ digits ].
+	nearest := self scientific: aFloat digits: digits size.
+	^ (nearest key asInteger + 1 = digits asInteger and: [
+		   (self digits: nearest key asInteger scale: nearest value - digits size + 1) = aFloat ])
+		  ifTrue: [ nearest key ]
+		  ifFalse: [ digits ]
+]
+
 { #category : 'formatting' }
 JinjaFloats class >> exact: aNumber [
 
@@ -504,7 +517,7 @@ JinjaFloats class >> shortestDigitsOf: aFloat [
 			digits := digits allButFirst.
 			exponent := exponent - 1 ].
 	digits := digits trimRight: [ :each | each = $0 ].
-	^ digits -> exponent
+	^ (self evenDigitsOf: aFloat like: digits) -> exponent
 ]
 
 { #category : 'values' }

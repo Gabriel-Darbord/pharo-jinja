@@ -126,6 +126,17 @@ JinjaFilterTest >> testSort [
 ]
 
 { #category : 'tests' }
+JinjaFilterTest >> testSortComparesAsPython [
+	"Which error comes first, and where `nan` goes, depend on what is compared with what."
+
+	self assertExpressions:
+		#( '[2, 3, 1, 1, 2] | sort' '[1, 1, 2, 2, 3]' '[3, 2, 2, 1, 5, 4] | sort(reverse=true)'
+		   '[5, 4, 3, 2, 2, 1]' ).
+	self assertExpressionsFail: #( #( '[true, 1000.0, [][0], 7, "a"] | sort' 'UndefinedError' 'list object has no element 0' )
+		   #( '[true, 1000.0, [][0], 7, "a"] | sort(true)' 'TypeError' '''<'' not supported between instances of ''int'' and ''str''' ) )
+]
+
+{ #category : 'tests' }
 JinjaFilterTest >> testStriptags [
 
 	self assertExpressions: #( '"<p>a <b>b</b>\n &amp; c</p><!-- x -->" | striptags'
@@ -189,6 +200,14 @@ JinjaFilterTest >> testUrlize [
 		#( '"see http://example.com/a, ok" | urlize' 'see <a href="http://example.com/a" rel="noopener">http://example.com/a</a>, ok'
 		   '"www.example.com and me@example.com" | urlize(12, true, "_blank")'
 		   '<a href="https://www.example.com" rel="nofollow noopener" target="_blank">www.example....</a> and <a href="mailto:me@example.com">me@example.com</a>' )
+]
+
+{ #category : 'tests' }
+JinjaFilterTest >> testUrlizeLooksAtTheLimitForAnAddress [
+
+	self assertExpressions: #( '"no address" | urlize("_blank")' 'no address' ).
+	self assertExpressionsFail:
+		#( #( '"www.example.com" | urlize("_blank")' 'TypeError' '''>'' not supported between instances of ''int'' and ''str''' ) )
 ]
 
 { #category : 'tests' }
