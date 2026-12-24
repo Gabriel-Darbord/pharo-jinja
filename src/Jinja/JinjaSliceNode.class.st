@@ -3,7 +3,7 @@ I am `node[start:stop:step]`.
 "
 Class {
 	#name : 'JinjaSliceNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'node',
 		'start',
@@ -24,7 +24,7 @@ JinjaSliceNode >> beRepeated [
 ]
 
 { #category : 'binding' }
-JinjaSliceNode >> bindIn: aScope [
+JinjaSliceNode >> bindComputedIn: aScope [
 
 	node := node bindIn: aScope.
 	start ifNotNil: [ start := start bindIn: aScope ].

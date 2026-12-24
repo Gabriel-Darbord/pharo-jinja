@@ -3,7 +3,7 @@ I am `-a` or `+a`.
 "
 Class {
 	#name : 'JinjaSignNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'operator',
 		'node'
@@ -14,7 +14,7 @@ Class {
 }
 
 { #category : 'binding' }
-JinjaSignNode >> bindIn: aScope [
+JinjaSignNode >> bindComputedIn: aScope [
 
 	node := node bindIn: aScope.
 	^ self foldedIn: aScope

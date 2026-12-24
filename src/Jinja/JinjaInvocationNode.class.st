@@ -3,7 +3,7 @@ I am an expression that takes arguments: `f(a, b=1, *more, **others)`. My `keywo
 "
 Class {
 	#name : 'JinjaInvocationNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'node',
 		'arguments',

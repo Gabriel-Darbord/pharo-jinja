@@ -25,6 +25,13 @@ JinjaSet class >> keysOf: aDict [
 	^ self new setElements: aDict
 ]
 
+{ #category : 'comparing' }
+JinjaSet >> = anObject [
+	"A Set with the same elements is equal to me. It only compares itself with sets of its own kind, so that `aSet = aJinjaSet` is false."
+
+	^ self == anObject or: [ self species = anObject species and: [ self size = anObject size and: [ self asSet = anObject asSet ] ] ]
+]
+
 { #category : 'adding' }
 JinjaSet >> add: anObject [
 
@@ -37,10 +44,23 @@ JinjaSet >> asJinjaValue [
 	^ self
 ]
 
+{ #category : 'copying' }
+JinjaSet >> copy [
+	"A copy is made to be changed, which I can not be."
+
+	^ self asSet
+]
+
 { #category : 'enumerating' }
 JinjaSet >> do: aBlock [
 
 	elements keysAndValuesDo: [ :key :value | aBlock value: key ]
+]
+
+{ #category : 'comparing' }
+JinjaSet >> hash [
+
+	^ self asSet hash
 ]
 
 { #category : 'testing' }
@@ -71,4 +91,10 @@ JinjaSet >> setElements: aDict [
 JinjaSet >> size [
 
 	^ elements size
+]
+
+{ #category : 'private' }
+JinjaSet >> species [
+
+	^ Set
 ]

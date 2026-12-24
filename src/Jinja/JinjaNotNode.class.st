@@ -3,7 +3,7 @@ I am `not a`.
 "
 Class {
 	#name : 'JinjaNotNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'node'
 	],
@@ -13,7 +13,7 @@ Class {
 }
 
 { #category : 'binding' }
-JinjaNotNode >> bindIn: aScope [
+JinjaNotNode >> bindComputedIn: aScope [
 
 	node := node bindIn: aScope.
 	^ self foldedIn: aScope

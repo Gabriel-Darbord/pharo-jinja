@@ -3,7 +3,7 @@ I am `a and b`.
 "
 Class {
 	#name : 'JinjaAndNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'left',
 		'right'
@@ -14,13 +14,14 @@ Class {
 }
 
 { #category : 'binding' }
-JinjaAndNode >> bindIn: aScope [
+JinjaAndNode >> bindComputedIn: aScope [
+	"Jinja also computes the part that is not needed, but does not mind when it has a filter that does not exist."
 
 	left := left bindIn: aScope.
 	left isConstant ifTrue: [
-			^ (aScope binder isTrue: left)
-				  ifTrue: [ right bindIn: aScope ]
-				  ifFalse: [ left ] ].
+			(aScope binder isTrue: left) ifTrue: [ ^ right bindIn: aScope ].
+			right bindIn: aScope soft.
+			^ left ].
 	right := right bindIn: aScope
 ]
 

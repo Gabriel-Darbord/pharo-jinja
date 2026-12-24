@@ -85,6 +85,9 @@ the same:
 - `x is sameas y` is true for equal numbers and strings of the same type. Python answers
   what its memory happens to hold.
 - Sets that a method of a set makes can not be changed.
+- `{% include x %}` needs a name, a template, or a list of them. For a list with something
+  else in it, or a dictionary, the error can be another one than in Python, or `ignore
+  missing` can decide otherwise.
 - Arguments that Python only takes by name are also taken by position. The `count` of
   `replace` can also be given by name for a text that is safe for HTML.
 - `random` and `lipsum` use the random numbers of Pharo.

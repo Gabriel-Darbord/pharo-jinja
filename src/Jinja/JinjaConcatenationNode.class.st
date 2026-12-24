@@ -3,7 +3,7 @@ I am `a ~ b ~ c`.
 "
 Class {
 	#name : 'JinjaConcatenationNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'nodes',
 		'isEscaping'
@@ -14,7 +14,7 @@ Class {
 }
 
 { #category : 'binding' }
-JinjaConcatenationNode >> bindIn: aScope [
+JinjaConcatenationNode >> bindComputedIn: aScope [
 	"Jinja joins constant parts as plain strings, and a value that is safe stays safe only when it is joined during the rendering."
 
 	isEscaping := false.

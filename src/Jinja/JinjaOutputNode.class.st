@@ -17,7 +17,7 @@ JinjaOutputNode >> bindIn: aScope [
 
 	| parts |
 	(aScope checksExtends and: [ aScope binder hasKnownExtends ]) ifTrue: [ ^ #(  ) ].
-	parts := self joined: (nodes collect: [ :each | aScope outputOf: (each bindIn: aScope) ]).
+	parts := self joined: (nodes collect: [ :each | aScope outputFor: each ]).
 	^ aScope checksExtends
 		  ifTrue: [ aScope unlessExtended: parts ]
 		  ifFalse: [ parts ]

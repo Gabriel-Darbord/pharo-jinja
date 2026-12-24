@@ -3,7 +3,7 @@ I am `a + b`, or another operator between two values.
 "
 Class {
 	#name : 'JinjaOperationNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'operator',
 		'left',
@@ -16,7 +16,7 @@ Class {
 }
 
 { #category : 'binding' }
-JinjaOperationNode >> bindIn: aScope [
+JinjaOperationNode >> bindComputedIn: aScope [
 
 	operation := JinjaOperator for: operator.
 	left := left bindIn: aScope.

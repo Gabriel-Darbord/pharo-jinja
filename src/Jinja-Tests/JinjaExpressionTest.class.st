@@ -48,6 +48,25 @@ JinjaExpressionTest >> testConditional [
 ]
 
 { #category : 'tests' }
+JinjaExpressionTest >> testDictionaryAsADictionaryOfPharo [
+
+	| value keys values |
+	value := (environment expressionFromString: '{"b": 1, "a": 2}') value.
+	self assert: value asOrderedDictionary equals: {
+			('b' -> 1).
+			('a' -> 2) } asOrderedDictionary.
+	self assert: value asDictionary equals: {
+			('b' -> 1).
+			('a' -> 2) } asDictionary.
+	keys := OrderedCollection new.
+	values := OrderedCollection new.
+	value keysDo: [ :each | keys add: each ].
+	value valuesDo: [ :each | values add: each ].
+	self assert: keys asArray equals: #( 'b' 'a' ).
+	self assert: values asArray equals: #( 1 2 )
+]
+
+{ #category : 'tests' }
 JinjaExpressionTest >> testExpressionAnswersTheValue [
 
 	| expression |
@@ -94,6 +113,30 @@ JinjaExpressionTest >> testPowerGoesFromLeftToRight [
 	"Not as in Python: Jinja reads `2 ** 3 ** 2` as `(2 ** 3) ** 2`."
 
 	self assertExpressions: #( '2 ** 3 ** 2' '64' )
+]
+
+{ #category : 'tests' }
+JinjaExpressionTest >> testSetIsACollection [
+	"It can not be changed, so what makes a new collection of it answers a `Set`."
+
+	| value same |
+	value := (environment expressionFromString: 'letters.union(["b", 1])') valueWith: { ('letters' -> (Set with: 'a')) } asDictionary.
+	same := Set withAll: #( 'a' 'b' 1 ).
+	self assert: value equals: same.
+	self assert: value hash equals: same hash.
+	self assert: value equals: value copy.
+	self
+		assert: value
+		equals:
+		((environment expressionFromString: 'letters.union(["a", 1])') valueWith: { ('letters' -> (Set with: 'b')) } asDictionary).
+	self deny: value equals: (Set withAll: #( 'a' 'b' 2 )).
+	self deny: value equals: #( 'a' 'b' 1 ).
+	self assert: (value collect: [ :each | each asString ]) equals: (Set withAll: #( 'a' 'b' '1' )).
+	self assert: (value select: [ :each | each isString ]) equals: (Set withAll: #( 'a' 'b' )).
+	self assert: (value reject: [ :each | each isString ]) equals: (Set with: 1).
+	self assert: (value copyWith: 2) equals: (Set withAll: #( 'a' 'b' 1 2 )).
+	self assert: value , #( 2 ) equals: (Set withAll: #( 'a' 'b' 1 2 )).
+	self assert: value size equals: 3
 ]
 
 { #category : 'tests' }

@@ -13,19 +13,17 @@ Class {
 }
 
 { #category : 'binding' }
-JinjaLookupNode >> bindIn: aScope [
+JinjaLookupNode >> bindComputedIn: aScope [
 
 	| direct |
 	self bindPartsIn: aScope.
 	function := aScope binder environment functionNamed: name of: self kind.
 	function ifNil: [
-			aScope isSoft ifFalse: [
-					aScope
-						error: ('No {1} named {2}.' format: {
-									 self kindName.
-									 (JinjaText quote: name) })
-						at: self
-						class: JinjaAssertionError ].
+			aScope
+				noteUnknown: ('No {1} named {2}.' format: {
+							 self kindName.
+							 (JinjaText quote: name) })
+				at: self.
 			^ self ].
 	direct := self directNode.
 	^ (function canFold and: [ aScope isVolatile not ])

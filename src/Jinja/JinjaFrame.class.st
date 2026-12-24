@@ -181,16 +181,3 @@ JinjaFrame >> runAll: nodes [
 	1 to: nodes size do: [ :each | ((nodes at: each) runIn: self) ifNotNil: [ :signal | ^ signal ] ].
 	^ nil
 ]
-
-{ #category : 'accessing' }
-JinjaFrame >> valuesOf: variableNodes [
-	"Answer a dictionary from the names of the variables to their values. Those without a value are not in it."
-
-	| values |
-	values := JinjaNameDictionary new.
-	variableNodes do: [ :each |
-			| value |
-			value := each storedValueIn: self.
-			value == JinjaMissing ifFalse: [ values at: each name put: value ] ].
-	^ values
-]

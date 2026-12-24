@@ -3,7 +3,7 @@ I am `a if b else c`.
 "
 Class {
 	#name : 'JinjaConditionalNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'test',
 		'consequence',
@@ -27,7 +27,7 @@ JinjaConditionalNode >> alternative: anObject [
 ]
 
 { #category : 'binding' }
-JinjaConditionalNode >> bindIn: aScope [
+JinjaConditionalNode >> bindComputedIn: aScope [
 
 	| scope |
 	scope := aScope soft.

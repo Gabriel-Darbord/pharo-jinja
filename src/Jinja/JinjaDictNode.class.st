@@ -6,7 +6,8 @@ Class {
 	#superclass : 'JinjaExpressionNode',
 	#instVars : [
 		'keys',
-		'values'
+		'values',
+		'hasGoodKeys'
 	],
 	#category : 'Jinja-Nodes',
 	#package : 'Jinja',
@@ -19,19 +20,20 @@ JinjaDictNode >> bindIn: aScope [
 
 	keys := keys collect: [ :each | each bindIn: aScope ].
 	values := values collect: [ :each | each bindIn: aScope ].
-	self checkKeysIn: aScope
+	hasGoodKeys := self checkKeysIn: aScope
 ]
 
 { #category : 'binding' }
 JinjaDictNode >> checkKeysIn: aScope [
-	"Jinja computes the pairs before the template is rendered, up to the first one that is not constant."
+	"Look at the pairs up to the first one that is not constant, as Jinja does. Answer whether their keys can be keys."
 
-	| pairs |
-	pairs := OrderedCollection new.
-	keys with: values do: [ :key :value |
-			value isConstant ifFalse: [ ^ aScope checkConstants: pairs with: [ :each :run | each jinjaType keyOf: each ] ].
-			pairs addLast: key ].
-	aScope checkConstants: pairs with: [ :each :run | each jinjaType keyOf: each ]
+	| count |
+	count := values findFirst: [ :each | each isConstant not ].
+	^ aScope
+		  checkConstants: (count = 0
+				   ifTrue: [ keys ]
+				   ifFalse: [ keys first: count - 1 ])
+		  with: [ :each :run | each jinjaType keyOf: each ]
 ]
 
 { #category : 'enumerating' }
@@ -42,10 +44,18 @@ JinjaDictNode >> childrenDo: aBlock [
 			aBlock value: value ]
 ]
 
+{ #category : 'initialization' }
+JinjaDictNode >> initialize [
+
+	super initialize.
+	hasGoodKeys := true
+]
+
 { #category : 'testing' }
 JinjaDictNode >> isConstant [
+	"With a key that can not be one I have no value, and that is an error only when somebody asks for it."
 
-	^ self hasConstantParts
+	^ hasGoodKeys and: [ self hasConstantParts ]
 ]
 
 { #category : 'accessing' }

@@ -55,6 +55,30 @@ JinjaErrorTest >> testErrorOfTheProgram [
 ]
 
 { #category : 'tests' }
+JinjaErrorTest >> testKeyThatIsNoKeyInAPartThatIsComputed [
+	"An operator, a filter, a test, a call or an attribute is computed before the rendering, and so is what it needs."
+
+	{ '{% if false %}{{ {[1]: 2} | length }}{% endif %}'. '{% if false %}{{ [{[1]: 2}] | length }}{% endif %}'.
+	'{% if false %}{{ {[1]: 2} | nofilter }}{% endif %}'. '{% if false %}{{ {[1]: 2} is notest }}{% endif %}'.
+	'{{ {}.popitem() }}{{ {[1]: 2} | length }}'. '{{ x or {[1]: 2} | length }}' } do: [ :each |
+		self assert: each fails: JinjaTypeError saying: 'unhashable type: ''list''' ]
+]
+
+{ #category : 'tests' }
+JinjaErrorTest >> testKeyThatIsNoKeyInAPartThatIsNotReached [
+
+	self
+		assert: '{% if false %}{{ {[1]: 2} }}{% endif %}ok' renders: 'ok';
+		assert: '{% if false %}{{ [{[1]: 2}] }}{% endif %}ok' renders: 'ok';
+		assert: '{% if false %}{% set x = {[1]: 2} %}{% endif %}ok' renders: 'ok';
+		assert: '{{ 1 or {[1]: 2} }}' renders: '1';
+		assert: '{{ 1 or {[1]: 2} | length }}' renders: '1';
+		assert: '{{ 1 < 0 < {[1]: 2} | length }}' renders: 'False';
+		assert: '{{ {}.popitem() }}{{ {[1]: 2} }}' fails: JinjaKeyError saying: '''popitem(): dictionary is empty''';
+		assert: '{{ {[1]: 2} }}' fails: JinjaTypeError saying: 'unhashable type: ''list'''
+]
+
+{ #category : 'tests' }
 JinjaErrorTest >> testLineInsideAnExpression [
 
 	| error |

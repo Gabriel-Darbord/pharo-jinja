@@ -7,7 +7,7 @@ Class {
 	#instVars : [
 		'template',
 		'withContext',
-		'locals'
+		'variables'
 	],
 	#category : 'Jinja-Nodes',
 	#package : 'Jinja',
@@ -23,7 +23,7 @@ JinjaTemplateUseNode >> addRequirementsTo: aRequirements [
 { #category : 'binding' }
 JinjaTemplateUseNode >> bindTemplateIn: aScope [
 
-	withContext ifTrue: [ locals := aScope localsFor: self ].
+	withContext ifTrue: [ variables := aScope visibleVariables ].
 	template := template bindIn: aScope
 ]
 
@@ -50,7 +50,7 @@ JinjaTemplateUseNode >> sharedVariablesIn: aFrame [
 	"Answer all variables that I can see, for the other template."
 
 	^ aFrame context allVariables copy
-		  addAll: (aFrame valuesOf: locals);
+		  addAll: (variables valuesIn: aFrame);
 		  yourself
 ]
 

@@ -9,7 +9,7 @@ Class {
 		'body',
 		'isScoped',
 		'isRequired',
-		'locals'
+		'variables'
 	],
 	#category : 'Jinja-Nodes',
 	#package : 'Jinja',
@@ -20,7 +20,7 @@ Class {
 JinjaBlockNode >> bindIn: aScope [
 	"The body is a routine that the binder makes. I only run what the context has under my name."
 
-	isScoped ifTrue: [ locals := aScope localsFor: self ].
+	isScoped ifTrue: [ variables := aScope visibleVariables ].
 	^ (aScope isTopLevel and: [ aScope binder extendsCount > 0 ])
 		  ifTrue: [ aScope unlessExtended: { self } ]
 		  ifFalse: [ { self } ]
@@ -109,7 +109,7 @@ JinjaBlockNode >> runIn: aFrame [
 	routines := context blocks at: name.
 	(isRequired and: [ routines size <= 1 ]) ifTrue: [
 		JinjaRuntimeError signal: ('Required block {1} not found' format: { (JinjaText quote: name) }) ].
-	isScoped ifTrue: [ context := context derivedWith: (aFrame valuesOf: locals) ].
+	isScoped ifTrue: [ context := context derivedWith: (variables valuesIn: aFrame) ].
 	aFrame run perform: routines first context: context outer: nil.
 	^ nil
 ]

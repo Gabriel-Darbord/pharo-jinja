@@ -5,6 +5,7 @@ I know where in the template the node is that is being prepared: in a loop, in a
 - `isTopLevel` says that what is set here is seen by other templates, and `isRootLevel` that no condition is around either.
 - `checksExtends` says that nothing is written here once the template extends another one.
 - `isSoft` says that the part may never run, so that an unknown filter is only an error if it does.
+- `isComputing` says that Jinja tries to compute the part before the template is rendered. `faults` then holds the errors that this finds, until the end of the expression.
 "
 Class {
 	#name : 'JinjaScope',
@@ -20,7 +21,9 @@ Class {
 		'isBlock',
 		'isSoft',
 		'checksExtends',
-		'allowsBreak'
+		'allowsBreak',
+		'isComputing',
+		'faults'
 	],
 	#category : 'Jinja-Binding',
 	#package : 'Jinja',
@@ -67,6 +70,13 @@ JinjaScope >> allowsBreak: anObject [
 	allowsBreak := anObject
 ]
 
+{ #category : 'private' }
+JinjaScope >> beComputing [
+
+	isComputing := true.
+	self collectFaults
+]
+
 { #category : 'initialization' }
 JinjaScope >> beInner [
 
@@ -108,21 +118,26 @@ JinjaScope >> capturedFor: aNode [
 		  yourself
 ]
 
-{ #category : 'binding' }
+{ #category : 'computing' }
 JinjaScope >> checkConstants: nodes with: aBlock [
-	"Evaluate the block with the value of each node and with the run, up to the first node that is not constant. Jinja computes them before the template is rendered, so an error of the block is an error of the template. Only what takes too much is left for the rendering."
+	"Evaluate the block with the value of each node and with the run, up to the first node that is not constant. Answer whether there was no error in the block. Jinja computes some of them before the template is rendered, and then the error is one of the template. What takes too much is left for the rendering."
 
-	isVolatile ifTrue: [ ^ self ].
 	nodes do: [ :each |
 			| frame value |
-			each isConstant ifFalse: [ ^ self ].
+			each isConstant ifFalse: [ ^ true ].
 			frame := binder foldingFrameEscaping: isEscaping.
 			value := [ each valueIn: frame ]
 				         on: JinjaError
-				         do: [ ^ self ].
-			[ aBlock value: value value: frame run ]
-				on: JinjaLimitError
-				do: [ ^ self ] ]
+				         do: [ ^ true ].
+			[
+				[ aBlock value: value value: frame run ]
+					on: JinjaLimitError
+					do: [ ^ true ] ]
+				on: JinjaError
+				do: [ :error |
+						(isComputing and: [ isVolatile not ]) ifTrue: [ faults noteComputed: error ].
+						^ false ] ].
+	^ true
 ]
 
 { #category : 'accessing' }
@@ -135,6 +150,25 @@ JinjaScope >> checksExtends [
 JinjaScope >> checksExtends: anObject [
 
 	checksExtends := anObject
+]
+
+{ #category : 'private' }
+JinjaScope >> collectFaults [
+
+	faults := JinjaFaults new
+]
+
+{ #category : 'computing' }
+JinjaScope >> computing: aBlock [
+	"Evaluate the block with a scope for a part that Jinja tries to compute before the rendering, and answer its value."
+
+	| scope value |
+	isComputing ifTrue: [ ^ aBlock value: self ].
+	scope := self copy.
+	scope beComputing.
+	value := aBlock value: scope.
+	scope faults first ifNotNil: [ :error | self failWith: error ].
+	^ value
 ]
 
 { #category : 'private' }
@@ -168,6 +202,19 @@ JinjaScope >> error: aString at: aNode class: anErrorClass [
 		line: aNode lineNumber
 		template: binder templateName
 		source: binder source
+]
+
+{ #category : 'errors' }
+JinjaScope >> failWith: anError [
+	"Signal the error, or keep it when the expression around can still have a value without the part that is wrong."
+
+	faults ifNil: [ anError signal ] ifNotNil: [ faults noteComputed: anError ]
+]
+
+{ #category : 'private' }
+JinjaScope >> faults [
+
+	^ faults
 ]
 
 { #category : 'computing' }
@@ -206,7 +253,7 @@ JinjaScope >> indexOf: aString [
 JinjaScope >> initialize [
 
 	super initialize.
-	isEscaping := isVolatile := checksExtends := allowsBreak := false.
+	isEscaping := isVolatile := checksExtends := allowsBreak := isComputing := false.
 	self beInner
 ]
 
@@ -326,11 +373,26 @@ JinjaScope >> loads [
 	^ loads
 ]
 
-{ #category : 'binding' }
-JinjaScope >> localsFor: aNode [
-	"Answer the nodes that read all variables that have been set around the node."
+{ #category : 'errors' }
+JinjaScope >> noteUnknown: aString at: aNode [
+	"There is no filter or test for the node. That is no error here when the part may never run."
 
-	^ symbols storedVariables keys collect: [ :each | self accessTo: each from: aNode ]
+	isSoft ifTrue: [ ^ self ].
+	faults noteUnknown: ([ self error: aString at: aNode class: JinjaAssertionError ]
+			 on: JinjaAssertionError
+			 do: [ :error | error ])
+]
+
+{ #category : 'binding' }
+JinjaScope >> outputFor: aNode [
+	"Bind the expression, and answer the node that writes its value, or its text when that is known already. An error in a part that the text does not need is none."
+
+	| scope output |
+	scope := self copy.
+	scope collectFaults.
+	output := self outputOf: (aNode bindIn: scope).
+	output isData ifFalse: [ scope faults first ifNotNil: [ :error | error signal ] ].
+	^ output
 ]
 
 { #category : 'binding' }
@@ -413,4 +475,11 @@ JinjaScope >> unlessExtended: nodes [
 JinjaScope >> variableNamed: aString [
 
 	^ symbols variableNamed: aString
+]
+
+{ #category : 'accessing' }
+JinjaScope >> visibleVariables [
+	"Answer all variables that have been set here and around."
+
+	^ symbols visibleVariables
 ]

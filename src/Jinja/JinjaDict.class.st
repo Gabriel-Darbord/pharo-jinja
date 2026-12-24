@@ -39,6 +39,18 @@ JinjaDict >> addEntry: anEntry [
 	size := size + 1
 ]
 
+{ #category : 'converting' }
+JinjaDict >> asDictionary [
+
+	^ self associations asDictionary
+]
+
+{ #category : 'converting' }
+JinjaDict >> asOrderedDictionary [
+
+	^ self associations asOrderedDictionary
+]
+
 { #category : 'accessing' }
 JinjaDict >> associations [
 
@@ -118,6 +130,12 @@ JinjaDict >> keysAndValuesDo: aBlock [
 	entries do: [ :each | each ifNotNil: [ aBlock value: each key value: each value ] ]
 ]
 
+{ #category : 'enumerating' }
+JinjaDict >> keysDo: aBlock [
+
+	self keysAndValuesDo: [ :key :value | aBlock value: key ]
+]
+
 { #category : 'removing' }
 JinjaDict >> removeAll [
 
@@ -173,4 +191,10 @@ JinjaDict >> size [
 JinjaDict >> values [
 
 	^ self associations collect: [ :each | each value ]
+]
+
+{ #category : 'enumerating' }
+JinjaDict >> valuesDo: aBlock [
+
+	self keysAndValuesDo: [ :key :value | aBlock value: value ]
 ]

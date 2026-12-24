@@ -153,6 +153,18 @@ JinjaLimitTest >> testManyConstantTexts [
 ]
 
 { #category : 'tests' }
+JinjaLimitTest >> testManyNamesAndManyIncludes [
+	"An include sees all names, and does not copy them while the template is prepared."
+
+	#( '{% set xN = 1 %}{% include "a" %}' '{% set xN = 1 %}{% import "a" as a with context %}'
+	   '{% set xN = 1 %}{% block bN scoped %}{% endblock %}' ) do: [ :each |
+			| source |
+			source := String streamContents: [ :stream |
+				          1 to: 4000 do: [ :index | stream << (each copyReplaceAll: 'N' with: index asString) ] ].
+			self should: [ environment templateFromString: source ] notTakeMoreThan: 5 seconds ]
+]
+
+{ #category : 'tests' }
 JinjaLimitTest >> testMemory [
 
 	environment limits maximumMemory: 50000000.

@@ -40,6 +40,19 @@ JinjaRoutine >> body: anObject [
 	body := anObject
 ]
 
+{ #category : 'accessing' }
+JinjaRoutine >> distanceFrom: aRoutine [
+	"Answer how many frames out I am for code in the routine."
+
+	| distance current |
+	distance := 0.
+	current := aRoutine.
+	[ current == self ] whileFalse: [
+			distance := distance + 1.
+			current := current parent ].
+	^ distance
+]
+
 { #category : 'running' }
 JinjaRoutine >> frameIn: aRun context: aContext outer: aFrameOrNil [
 

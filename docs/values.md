@@ -41,8 +41,17 @@ as which value, and how it is written.
 
 `JinjaExpression` answers objects, not texts. A list that the template made is a
 `JinjaList`, a tuple a `JinjaTuple`, a dictionary a `JinjaDict`, a set that a method of a
-set makes a `JinjaSet`, and a marked text a `JinjaMarkup`. They are collections and
-strings of Pharo, with some more messages. An undefined value is nil.
+set makes a `JinjaSet`, and a marked text a `JinjaMarkup`. An undefined value is nil.
+
+- `JinjaList`, `JinjaTuple` and `JinjaMarkup` are collections and strings of Pharo, with
+  some more messages.
+- `JinjaSet` is a collection that can not be changed. `collect:`, `select:`, `copy` and
+  `asSet` answer a `Set`. To compare the two, ask the `JinjaSet`: `aJinjaSet = aSet` is
+  true for the same elements, and `aSet = aJinjaSet` is always false.
+- `JinjaDict` is no `Dictionary`: its keys are those of Python, where 1 and `True` are the
+  same. It has `at:`, `at:ifAbsent:`, `at:put:`, `keys`, `values`, `associations` and
+  `keysAndValuesDo:`. For the other messages, and to compare it, ask for
+  `asOrderedDictionary` or `asDictionary`.
 
 ## Your own objects
 

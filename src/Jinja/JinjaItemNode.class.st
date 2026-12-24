@@ -3,7 +3,7 @@ I am `node[argument]`.
 "
 Class {
 	#name : 'JinjaItemNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'node',
 		'argument'
@@ -26,7 +26,7 @@ JinjaItemNode >> argument: anObject [
 ]
 
 { #category : 'binding' }
-JinjaItemNode >> bindIn: aScope [
+JinjaItemNode >> bindComputedIn: aScope [
 
 	node := node bindIn: aScope.
 	argument := argument bindIn: aScope.

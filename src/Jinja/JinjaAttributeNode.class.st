@@ -3,7 +3,7 @@ I am `node.attribute`.
 "
 Class {
 	#name : 'JinjaAttributeNode',
-	#superclass : 'JinjaExpressionNode',
+	#superclass : 'JinjaComputedNode',
 	#instVars : [
 		'node',
 		'attribute'
@@ -32,7 +32,7 @@ JinjaAttributeNode >> attributeNode [
 ]
 
 { #category : 'binding' }
-JinjaAttributeNode >> bindIn: aScope [
+JinjaAttributeNode >> bindComputedIn: aScope [
 
 	node := node bindIn: aScope.
 	^ self foldedIn: aScope

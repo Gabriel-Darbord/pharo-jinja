@@ -24,13 +24,7 @@ JinjaVariable class >> name: aString routine: aRoutine index: anInteger [
 JinjaVariable >> distanceFrom: aRoutine [
 	"Answer how many frames out I am for code in the routine."
 
-	| distance current |
-	distance := 0.
-	current := aRoutine.
-	[ current == routine ] whileFalse: [
-			distance := distance + 1.
-			current := current parent ].
-	^ distance
+	^ routine distanceFrom: aRoutine
 ]
 
 { #category : 'accessing' }

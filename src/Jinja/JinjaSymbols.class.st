@@ -15,7 +15,8 @@ Class {
 		'variables',
 		'loads',
 		'stores',
-		'origin'
+		'origin',
+		'visibleVariables'
 	],
 	#category : 'Jinja-Binding',
 	#package : 'Jinja',
@@ -201,19 +202,6 @@ JinjaSymbols >> store: aString [
 ]
 
 { #category : 'accessing' }
-JinjaSymbols >> storedVariables [
-	"Answer all variables that have been set, here or in the scopes around, by name."
-
-	| found current |
-	found := JinjaNameDictionary new.
-	current := self.
-	[ current isNotNil ] whileTrue: [
-			current stores sorted do: [ :each | found at: each ifAbsentPut: [ self variableNamed: each ] ].
-			current := current parent ].
-	^ found
-]
-
-{ #category : 'accessing' }
 JinjaSymbols >> stores [
 
 	^ stores
@@ -224,4 +212,15 @@ JinjaSymbols >> variableNamed: aString [
 	"Answer the variable, or nil when no scope has it."
 
 	^ variables at: aString ifAbsent: [ self outer ifNotNil: [ :outer | outer variableNamed: aString ] ]
+]
+
+{ #category : 'accessing' }
+JinjaSymbols >> visibleVariables [
+	"Answer all variables that have been set, here or in the scopes around. By the time somebody asks, all names of the scope are known."
+
+	^ visibleVariables ifNil: [
+			  visibleVariables := JinjaVisibleVariables
+				                      of: (stores sorted collect: [ :each | self variableNamed: each ])
+				                      in: routine
+				                      outer: (parent ifNotNil: [ parent visibleVariables ]) ]
 ]

@@ -25,7 +25,7 @@ JinjaCallNode >> apply: aValue with: values keywords: named in: aFrame [
 ]
 
 { #category : 'binding' }
-JinjaCallNode >> bindIn: aScope [
+JinjaCallNode >> bindComputedIn: aScope [
 
 	seesLoop := aScope isLoop.
 	seesBlock := aScope isBlock.
