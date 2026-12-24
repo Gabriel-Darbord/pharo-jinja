@@ -1,0 +1,71 @@
+# What differs from Python
+
+The reference is Jinja 3.1.6 with MarkupSafe 3.0.3 on Python 3.13, in its sandbox. A
+template gives the same text here, or an error of the same kind on the same line, except
+for what this page lists.
+
+## Other defaults
+
+- **Escaping for HTML is on** for a template that is made from a string or that is named
+  `.html`, `.htm` or `.xml`. In Python, `Template(…)` and `Environment()` do not escape
+  until they are asked. `environment autoescape: false` gives their behaviour.
+- **The sandbox is always on.** There is no way to run a template without it.
+- **There are limits** for the time, the memory and the size. A template that is over one
+  signals `JinjaLimitError`. See [Safety](safety.md).
+
+## Left out, with an error that names it
+
+- Everything that is asynchronous.
+- Complex numbers, for example `(-1) ** 0.5`, and bytes, for example `'a'.encode()`.
+- `float.hex`, and characters by their name in a string, as `'\N{BULLET}'`.
+- Directives of `strftime_now` on which C libraries do not agree.
+
+## Left out
+
+- The bytecode cache, native types, the compiler to modules of Python, and loaders for
+  packages of Python.
+- `policies` of an environment. `JinjaTranslations trims: true` replaces the one for
+  `trimmed`.
+- The search for texts to translate in the sources of templates.
+- Python functions as tools of a chat template.
+- `chat_template.json` of models that also see images. Give its text to `fromString:`.
+
+## Objects of the program
+
+- A collection that the program gave can not be changed by the template. In Python,
+  `{% do items.append(1) %}` changes the list of the program.
+- An object of another class is written with `printString`, and compared with its own `=`.
+- For an attribute that is allowed, `person.name()` is the same as `person.name`.
+- A `Dictionary` has no order. Use `OrderedDictionary`.
+- A template can not reach `__class__` or any other name with `__`. In Python's sandbox
+  they can not be reached either, but a program can.
+- Addresses in memory are not written, as in `<function f at 0x10…>`.
+
+## Where Jinja does something strange
+
+Most of the strange cases are the same here, because templates may depend on them. For
+example, `else` of a `for` runs when the first round ends with `continue`. These are not
+the same:
+
+- `{% include "a" without context %}` inside of a macro, a `call`, a `filter` or the block
+  form of `set`: Jinja writes the text at once, before the text around it. Here it stays
+  in its place.
+- When `break` leaves a part with its own `autoescape`, the rule from outside holds again.
+  In Jinja it does not.
+- An unknown filter with named arguments in the condition of an `if` is an error that says
+  so. Jinja has another error by mistake.
+- `import` of the same template runs it once for each rendering.
+
+## Small things
+
+- The text of an error is the one of Python in nearly all cases. The kind and the line are
+  always the same.
+- When a list has more than 63 elements, and some of them can not be compared, `sort` can
+  name another pair than Python in its error.
+- `{% debug %}` writes one name on each line.
+- `x is sameas y` is true for equal numbers and strings of the same type. Python answers
+  what its memory happens to hold.
+- Sets that a method of a set makes can not be changed.
+- Arguments that Python only takes by name are also taken by position.
+- `random` and `lipsum` use the random numbers of Pharo.
+- Characters are those of Unicode 15.1, as in Python 3.13, in every version of Pharo.
