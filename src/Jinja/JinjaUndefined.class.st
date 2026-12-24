@@ -165,3 +165,10 @@ JinjaUndefined >> textIn: aRun [
 
 	^ ''
 ]
+
+{ #category : 'accessing' }
+JinjaUndefined >> typeName [
+	"Answer the name of my class in Python, for the text of an error."
+
+	^ 'Undefined'
+]

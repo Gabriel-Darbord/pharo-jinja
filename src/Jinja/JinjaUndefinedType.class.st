@@ -156,6 +156,12 @@ JinjaUndefinedType >> name [
 	^ 'Undefined'
 ]
 
+{ #category : 'accessing' }
+JinjaUndefinedType >> nameOf: aValue [
+
+	^ aValue typeName
+]
+
 { #category : 'operators' }
 JinjaUndefinedType >> negate: aValue in: aRun [
 

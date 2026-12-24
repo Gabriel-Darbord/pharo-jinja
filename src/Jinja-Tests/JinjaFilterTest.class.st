@@ -51,6 +51,33 @@ JinjaFilterTest >> testFirstLastMinMax [
 ]
 
 { #category : 'tests' }
+JinjaFilterTest >> testGroupIsATuple [
+	"What `groupby` makes is compared, joined and used as any tuple."
+
+	| groups |
+	groups := '([{"c": 1}] | groupby("c"))'.
+	self assertExpressions: {
+			(groups , '[0] == (1, [{"c": 1}])').
+			'True'.
+			('(1, [{"c": 1}]) in ' , groups).
+			'True'.
+			(groups , '[0] == [1, [{"c": 1}]]').
+			'False'.
+			('(2,) > ' , groups , '[0]').
+			'True'.
+			('(' , groups , ' + [(2,), (0,)]) | sort').
+			'[(0,), (1, [{''c'': 1}]), (2,)]'.
+			('(3,) + ' , groups , '[0]').
+			'(3, 1, [{''c'': 1}])'.
+			('(' , groups , '[0] + (3,)).grouper is defined').
+			'False'.
+			('"%s %s" % ' , groups , '[0]').
+			'1 [{''c'': 1}]'.
+			'"ab".startswith(([{"c": "a"}] | groupby("c"))[0])'.
+			'True' }
+]
+
+{ #category : 'tests' }
 JinjaFilterTest >> testGroupby [
 
 	self assertExpressions: #( '[{"c": "x", "n": 1}, {"c": "y", "n": 2}, {"c": "x", "n": 3}] | groupby("c")'
@@ -210,6 +237,19 @@ JinjaFilterTest >> testWordwrap [
 		#( '("Hello there world" | wordwrap(6)).split("\n")' '[''Hello'', ''there'', ''world'']' '("abcdefgh ij" | wordwrap(4)).split("\n")'
 		   '[''abcd'', ''efgh'', ''ij'']' '("abcdefgh ij" | wordwrap(4, false)).split("\n")'
 		   '[''abcdefgh'', ''ij'']' '"a b c" | wordwrap(3, wrapstring="|")' 'a b|c' )
+]
+
+{ #category : 'tests' }
+JinjaFilterTest >> testWordwrapWithOtherValues [
+	"A width can be a float while no word has to be cut, and only `true` itself ends a line after a hyphen."
+
+	self assertExpressions:
+		#( '"ab cd" | wordwrap(2.5, wrapstring="/")' 'ab/cd' '"abc d" | wordwrap(2.5, false, "/")' 'abc/d' '"x ab-cd" | wordwrap(5, true, "/", 1)'
+		   'x/ab-cd' '"x ab-cd" | wordwrap(5, true, "/")' 'x ab-/cd' '"" | wordwrap("x")' '' ).
+	self assertExpressionsFail:
+		#( #( '"abc" | wordwrap(2.5)' 'TypeError' 'slice indices must be integers or None or have an __index__ method' )
+		   #( '"abc" | wordwrap("x")' 'TypeError' '''<='' not supported between instances of ''str'' and ''int''' )
+		   #( '"abc" | wordwrap(-1)' 'ValueError' 'invalid width -1 (must be > 0)' ) )
 ]
 
 { #category : 'tests' }

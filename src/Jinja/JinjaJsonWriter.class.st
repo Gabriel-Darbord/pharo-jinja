@@ -60,11 +60,8 @@ JinjaJsonWriter class >> unsafeCharacters [
 JinjaJsonWriter >> indent: aValue [
 	"Take a number of spaces, a string, or nil for one line."
 
-	aValue ifNil: [ ^ indent := nil ].
-	indent := aValue jinjaType isText
-		          ifTrue: [ run textOf: aValue ]
-		          ifFalse: [ self spaces: (run integer: aValue) ].
-	itemSeparator := ','
+	indent := aValue.
+	aValue ifNotNil: [ itemSeparator := ',' ]
 ]
 
 { #category : 'accessing' }
@@ -91,6 +88,14 @@ JinjaJsonWriter >> keyFrom: aValue [
 	^ JinjaTypeError signal: 'keys must be str, int, float, bool or None, not ' , (aValue jinjaType nameOf: aValue)
 ]
 
+{ #category : 'private' }
+JinjaJsonWriter >> readIndent [
+
+	indent := run textOf: (indent jinjaType isText
+			           ifTrue: [ indent ]
+			           ifFalse: [ run compute: #* of: ' ' with: indent ])
+]
+
 { #category : 'initialization' }
 JinjaJsonWriter >> setRun: aRun [
 
@@ -108,17 +113,11 @@ JinjaJsonWriter >> sortsKeys: aBoolean [
 	sortsKeys := aBoolean
 ]
 
-{ #category : 'private' }
-JinjaJsonWriter >> spaces: anInteger [
-
-	anInteger > 0 ifFalse: [ ^ '' ].
-	run checkSize: anInteger.
-	^ String new: anInteger withAll: Character space
-]
-
 { #category : 'writing' }
 JinjaJsonWriter >> textOf: aValue [
+	"Python writes a string without a look at the indentation."
 
+	(indent isNil or: [ aValue jinjaType isText ]) ifFalse: [ self readIndent ].
 	^ String streamContents: [ :aStream |
 			  stream := aStream.
 			  self write: aValue ]

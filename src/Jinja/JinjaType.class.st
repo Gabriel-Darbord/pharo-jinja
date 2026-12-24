@@ -298,6 +298,13 @@ JinjaType >> isTrue: aValue in: aRun [
 ]
 
 { #category : 'testing' }
+JinjaType >> isTuple [
+	"Answer whether my values are tuples, those of the filter `groupby` included."
+
+	^ false
+]
+
+{ #category : 'testing' }
 JinjaType >> isUndefined [
 
 	^ false

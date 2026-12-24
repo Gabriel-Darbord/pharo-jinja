@@ -45,3 +45,9 @@ JinjaStrictUndefined >> textIn: aRun [
 
 	self failIn: aRun
 ]
+
+{ #category : 'accessing' }
+JinjaStrictUndefined >> typeName [
+
+	^ 'StrictUndefined'
+]

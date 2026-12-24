@@ -12,7 +12,7 @@ Class {
 { #category : 'operators' }
 JinjaTupleType >> add: aValue with: anotherValue in: aRun [
 
-	anotherValue jinjaType == self ifFalse: [ ^ JinjaMissing ].
+	anotherValue jinjaType isTuple ifFalse: [ ^ JinjaMissing ].
 	aRun checkSize: aValue size + anotherValue size.
 	^ aValue , anotherValue
 ]
@@ -47,7 +47,19 @@ JinjaTupleType >> copyOf: aValue at: aRange [
 ]
 
 { #category : 'testing' }
+JinjaTupleType >> isComparableWith: aType [
+
+	^ aType isTuple
+]
+
+{ #category : 'testing' }
 JinjaTupleType >> isJsonArray [
+
+	^ true
+]
+
+{ #category : 'testing' }
+JinjaTupleType >> isTuple [
 
 	^ true
 ]

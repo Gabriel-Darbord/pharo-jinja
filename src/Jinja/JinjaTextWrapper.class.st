@@ -31,10 +31,11 @@ JinjaTextWrapper >> breakPartAt: anIndex of: parts onto: aLine size: anInteger [
 	"The part is longer than a line. Answer the index of the part to go on with."
 
 	| part end |
-	(breaksLongWords and: [ width > anInteger ]) ifFalse: [
+	((run isTrue: breaksLongWords) and: [ width > anInteger ]) ifFalse: [
 			aLine ifNotEmpty: [ ^ anIndex ].
 			aLine addLast: (parts at: anIndex).
 			^ anIndex + 1 ].
+	width isInteger ifFalse: [ JinjaTypeError signal: 'slice indices must be integers or None or have an __index__ method' ].
 	part := parts at: anIndex.
 	end := self endOfPart: part within: width - anInteger.
 	aLine addLast: (part first: end).
@@ -43,22 +44,24 @@ JinjaTextWrapper >> breakPartAt: anIndex of: parts onto: aLine size: anInteger [
 ]
 
 { #category : 'accessing' }
-JinjaTextWrapper >> breaksLongWords: aBoolean [
+JinjaTextWrapper >> breaksLongWords: aValue [
+	"Take a value of the template. Python looks at it only when a word is too long."
 
-	breaksLongWords := aBoolean
+	breaksLongWords := aValue
 ]
 
 { #category : 'accessing' }
-JinjaTextWrapper >> breaksOnHyphens: aBoolean [
+JinjaTextWrapper >> breaksOnHyphens: aValue [
+	"Take a value of the template. A line ends after a hyphen between two words only for `true` itself, and inside a word that is too long for each value that counts as true."
 
-	breaksOnHyphens := aBoolean
+	breaksOnHyphens := aValue
 ]
 
 { #category : 'private' }
 JinjaTextWrapper >> endOfPart: aString within: anInteger [
 
 	| hyphen |
-	breaksOnHyphens ifFalse: [ ^ anInteger ].
+	(run isTrue: breaksOnHyphens) ifFalse: [ ^ anInteger ].
 	hyphen := JinjaText
 		          lastIndexOf: '-'
 		          in: aString
@@ -75,7 +78,7 @@ JinjaTextWrapper >> endOfPartOf: aString from: start [
 	| end isSpace |
 	end := start.
 	isSpace := self isSpace: (aString at: start).
-	(isSpace not and: [ breaksOnHyphens and: [ self has: aString dashAt: start ] ]) ifTrue: [
+	(isSpace not and: [ breaksOnHyphens == true and: [ self has: aString dashAt: start ] ]) ifTrue: [
 			[ (aString at: end + 1) = $- ] whileTrue: [ end := end + 1 ].
 			^ end ].
 	[
@@ -145,7 +148,6 @@ JinjaTextWrapper >> isWordOrMark: aCharacter [
 JinjaTextWrapper >> linesOf: aString [
 
 	| lines parts index line size |
-	width > 0 ifFalse: [ JinjaValueError signal: ('invalid width {1} (must be > 0)' format: { width }) ].
 	lines := OrderedCollection new.
 	parts := self partsOf: aString.
 	index := 1.
@@ -173,7 +175,7 @@ JinjaTextWrapper >> linesOf: aString [
 JinjaTextWrapper >> may: aString breakAfter: anIndex [
 	"Answer whether a line may end after the character, which another one of the word follows."
 
-	breaksOnHyphens ifFalse: [ ^ false ].
+	breaksOnHyphens == true ifFalse: [ ^ false ].
 	(self has: aString dashAt: anIndex + 1) ifTrue: [ ^ true ].
 	((aString at: anIndex) = $- and: [ self is: aString hyphenAt: anIndex ]) ifFalse: [ ^ false ].
 	^ (self is: aString letterAt: anIndex + 1) and: [

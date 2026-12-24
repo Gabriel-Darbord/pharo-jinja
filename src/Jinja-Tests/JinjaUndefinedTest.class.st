@@ -10,6 +10,20 @@ Class {
 }
 
 { #category : 'tests' }
+JinjaUndefinedTest >> testAsAnArgument [
+	"Which error comes first is the order in which Python looks at the arguments."
+
+	self assertExpressions:
+		#( '"a" | tojson(missing)' '"a"' '0 | map | list' '[]' 'missing is sequence' 'True' 'missing is iterable' 'True' ).
+	self assertExpressionsFail: #( #( '[1] | tojson(missing)' 'UndefinedError' '''missing'' is undefined' )
+		   #( '[1] | indent(missing)' 'UndefinedError' '''missing'' is undefined' )
+		   #( '[1] | wordwrap(5, true, missing)' 'UndefinedError' '''missing'' is undefined' )
+		   #( '"a" | wordwrap(missing)' 'UndefinedError' '''missing'' is undefined' )
+		   #( '5 | map | list' 'FilterArgumentError' 'map requires a filter argument' )
+		   #( '5 | map("upper") | list' 'TypeError' '''int'' object is not iterable' ) )
+]
+
+{ #category : 'tests' }
 JinjaUndefinedTest >> testChainable [
 
 	environment undefinedClass: JinjaChainableUndefined.
@@ -54,4 +68,32 @@ JinjaUndefinedTest >> testStrict [
 		#( #( 'missing' 'UndefinedError' '''missing'' is undefined' ) #( 'missing or 1' 'UndefinedError' '''missing'' is undefined' )
 		   #( 'missing == 1' 'UndefinedError' '''missing'' is undefined' )
 		   #( 'missing | list' 'UndefinedError' '''missing'' is undefined' ) )
+]
+
+{ #category : 'tests' }
+JinjaUndefinedTest >> testStrictAsAnArgument [
+
+	environment undefinedClass: JinjaStrictUndefined.
+	self assertExpressions: #( 'missing is sequence' 'False' '"a b" | wordwrap(5, missing)' 'a b' ).
+	#( 'missing is iterable' '"a" | attr(missing)' '5 | join(missing)' '[1] | map(missing) | list' '{} | xmlattr(missing)'
+	   '"abc" | wordwrap(2, missing)' '[1] | indent(1, blank=missing)' ) do: [ :each |
+			self assertExpressionsFail: { {
+					each.
+					'UndefinedError'.
+					'''missing'' is undefined' } } ].
+	self assertExpressionsFail: #( #( '5 | dictsort(missing)' 'AttributeError' '''int'' object has no attribute ''items''' )
+		   #( '5 | max(missing)' 'TypeError' '''int'' object is not iterable' ) )
+]
+
+{ #category : 'tests' }
+JinjaUndefinedTest >> testWithSafeText [
+	"Markup of Python joins what has the method `__html__`, and a chainable undefined value has it."
+
+	environment undefinedClass: JinjaChainableUndefined.
+	self assertExpressions: #( '("<b>" | safe) + missing.a' '<b>' ).
+	self assertExpressionsFail: #( #( 'missing + ("<b>" | safe)' 'UndefinedError' '''missing'' is undefined' )
+		   #( '"<b>" + missing' 'UndefinedError' '''missing'' is undefined' )
+		   #( '("<b>" | safe) * missing' 'TypeError' '''ChainableUndefined'' object cannot be interpreted as an integer' ) ).
+	environment undefinedClass: JinjaUndefined.
+	self assertExpressionsFail: #( #( '("<b>" | safe) + missing' 'UndefinedError' '''missing'' is undefined' ) )
 ]

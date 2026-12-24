@@ -157,7 +157,10 @@ JinjaTests >> isInteger: aValue [
 JinjaTests >> isIterable: aValue [
 
 	<jinjaTest: 'iterable' arguments: #( value )>
-	^ aValue jinjaType isIterable: aValue
+	| type |
+	type := aValue jinjaType.
+	type isUndefined ifTrue: [ "A strict one fails here." type iteratorOf: aValue in: run ].
+	^ type isIterable: aValue
 ]
 
 { #category : 'strings' }
@@ -210,6 +213,12 @@ JinjaTests >> isSequence: aValue [
 	<jinjaTest: 'sequence' arguments: #( value )>
 	| type |
 	type := aValue jinjaType.
+	type isUndefined ifTrue: [ "A strict one has no size, and Python takes each error for a no."
+			^ [
+				  type sizeOf: aValue in: run.
+				  true ]
+				  on: JinjaUndefinedError
+				  do: [ false ] ].
 	^ (type isSized: aValue) and: [ type isIndexed: aValue ]
 ]
 

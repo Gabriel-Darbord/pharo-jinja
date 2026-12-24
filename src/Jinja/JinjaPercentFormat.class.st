@@ -95,7 +95,7 @@ JinjaPercentFormat >> floatFrom: aValue [
 JinjaPercentFormat >> format: aValue [
 
 	| text |
-	arguments := aValue class == JinjaTuple
+	arguments := aValue jinjaType isTuple
 		             ifTrue: [ aValue ]
 		             ifFalse: [ { aValue } ].
 	mapping := (self isMapping: aValue) ifTrue: [ aValue ].
@@ -176,7 +176,7 @@ JinjaPercentFormat >> isMapping: aValue [
 
 	| type |
 	type := aValue jinjaType.
-	^ aValue class ~~ JinjaTuple and: [ type isText not and: [ type isUndefined or: [ type isIndexed: aValue ] ] ]
+	^ type isTuple not and: [ type isText not and: [ type isUndefined or: [ type isIndexed: aValue ] ] ]
 ]
 
 { #category : 'private' }

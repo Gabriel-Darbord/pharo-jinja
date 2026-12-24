@@ -12,7 +12,7 @@ Class {
 { #category : 'operators' }
 JinjaMarkupType >> add: aValue with: anotherValue in: aRun [
 
-	anotherValue jinjaType isText ifFalse: [ ^ JinjaMissing ].
+	(self isAddedTo: anotherValue in: aRun) ifFalse: [ ^ JinjaMissing ].
 	^ JinjaMarkup on: (aRun join: {
 				   aValue string.
 				   (aRun escapedTextOf: anotherValue) })
@@ -45,6 +45,13 @@ JinjaMarkupType >> escapedTextOf: aValue in: aRun [
 ]
 
 { #category : 'testing' }
+JinjaMarkupType >> isAddedTo: aValue in: aRun [
+	"Answer whether Python joins me and the value: it does so for each value with the method `__html__`, which an undefined one can have."
+
+	^ aValue jinjaType isText or: [ aRun isSafe: aValue ]
+]
+
+{ #category : 'testing' }
 JinjaMarkupType >> isInherited: aString [
 	"Answer whether Markup of Python takes the method from str as it is."
 
@@ -55,6 +62,14 @@ JinjaMarkupType >> isInherited: aString [
 JinjaMarkupType >> isMarkup [
 
 	^ true
+]
+
+{ #category : 'operators' }
+JinjaMarkupType >> multiply: aValue with: anotherValue in: aRun [
+	"Refuse the value here, before an undefined one says that it is undefined."
+
+	anotherValue jinjaType isIntegral ifFalse: [ JinjaTypeError signal: (self refusalToMultiplyWith: anotherValue) ].
+	^ super multiply: aValue with: anotherValue in: aRun
 ]
 
 { #category : 'accessing' }
@@ -98,7 +113,7 @@ JinjaMarkupType >> printMethod: aMember of: aValue on: aStream in: aRun [
 { #category : 'operators' }
 JinjaMarkupType >> reflectedAdd: aValue with: anotherValue in: aRun [
 
-	anotherValue jinjaType isText ifFalse: [ ^ JinjaMissing ].
+	(self isAddedTo: anotherValue in: aRun) ifFalse: [ ^ JinjaMissing ].
 	^ JinjaMarkup on: (aRun join: {
 				   (aRun escapedTextOf: anotherValue).
 				   aValue string })

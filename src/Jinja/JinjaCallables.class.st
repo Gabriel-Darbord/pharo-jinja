@@ -53,6 +53,7 @@ JinjaCallables >> frame [
 JinjaCallables >> functionFor: aValue of: aKind [
 	"Answer the filter or the test that a template gives by its name."
 
+	aValue jinjaType keyOf: aValue.
 	^ context
 		  functionNamed: (aValue jinjaType isText
 				   ifTrue: [ run textOf: aValue ]

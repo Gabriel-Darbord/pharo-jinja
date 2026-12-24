@@ -96,6 +96,15 @@ JinjaLimitTest >> testRange [
 ]
 
 { #category : 'tests' }
+JinjaLimitTest >> testRepeatedMoreThanAnIndexCanSay [
+	"Python refuses it for an empty value, too."
+
+	#( '{{ [] * 2 ** 63 }}' '{{ "" * (-2 ** 63 - 1) }}' '{{ 2 ** 63 * () }}' '{{ "a" * 10 ** 30 }}' ) do: [ :each |
+		self assert: each fails: JinjaOverflowError saying: 'cannot fit ''int'' into an index-sized integer' ].
+	self assertExpressions: #( '() * (2 ** 63 - 1)' '()' '"a" * (-2 ** 63)' '' )
+]
+
+{ #category : 'tests' }
 JinjaLimitTest >> testSearchInALongText [
 	"The primitive that looks for a string in another one compares the whole part at each place, and nothing can stop it."
 

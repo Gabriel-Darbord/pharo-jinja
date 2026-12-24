@@ -15,3 +15,10 @@ JinjaGroup >> jinjaType [
 
 	^ JinjaGroupType instance
 ]
+
+{ #category : 'private' }
+JinjaGroup >> species [
+	"What is made from me is a plain tuple."
+
+	^ JinjaTuple
+]

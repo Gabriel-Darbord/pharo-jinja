@@ -99,8 +99,10 @@ JinjaStringType >> does: aValue end: aPart from: start to: stop in: aRun [
 		   from: start
 		   to: stop
 		   do: [ :string :first :last |
-			   parts anySatisfy: [ :each |
-				   first + each size - 1 <= last and: [ JinjaText does: string have: each at: last - each size + 1 ] ] ]
+				   parts anySatisfy: [ :each |
+						   | part |
+						   part := self partFrom: each asJinjaValue for: 'endswith'.
+						   first + part size - 1 <= last and: [ JinjaText does: string have: part at: last - part size + 1 ] ] ]
 		   run: aRun) ifNil: [ false ]
 ]
 
@@ -133,7 +135,10 @@ JinjaStringType >> does: aValue start: aPart from: start to: stop in: aRun [
 		   from: start
 		   to: stop
 		   do: [ :string :first :last |
-			   parts anySatisfy: [ :each | first + each size - 1 <= last and: [ JinjaText does: string have: each at: first ] ] ]
+				   parts anySatisfy: [ :each |
+						   | part |
+						   part := self partFrom: each asJinjaValue for: 'startswith'.
+						   first + part size - 1 <= last and: [ JinjaText does: string have: part at: first ] ] ]
 		   run: aRun) ifNil: [ false ]
 ]
 
@@ -629,6 +634,18 @@ JinjaStringType >> part: aValue at: anIndex in: aRun [
 							   (type nameOf: aValue) }) ]
 ]
 
+{ #category : 'methods - searching' }
+JinjaStringType >> partFrom: aValue for: aString [
+
+	| type |
+	type := aValue jinjaType.
+	type isText ifFalse: [
+			JinjaTypeError signal: ('tuple for {1} must only contain str, not {2}' format: {
+						 aString.
+						 (type nameOf: aValue) }) ].
+	^ type stringOf: aValue
+]
+
 { #category : 'methods - splitting' }
 JinjaStringType >> partition: aValue at: aSeparator in: aRun [
 
@@ -665,12 +682,12 @@ JinjaStringType >> partitionBack: aValue at: aSeparator in: aRun [
 
 { #category : 'methods - searching' }
 JinjaStringType >> partsFrom: aValue for: aString in: aRun [
-	"Answer the strings of an argument that is one, or a tuple of several."
+	"Answer the values of an argument that is a string, or a tuple of several. Python looks at the elements of a tuple one after the other, and does not see a wrong one after one that fits."
 
 	| type |
 	type := aValue jinjaType.
-	type isText ifTrue: [ ^ { (type stringOf: aValue) } ].
-	aValue class == JinjaTuple ifTrue: [ ^ aValue collect: [ :each | self plainArgument: each in: aRun ] as: Array ].
+	type isText ifTrue: [ ^ { aValue } ].
+	type isTuple ifTrue: [ ^ aValue ].
 	JinjaTypeError signal: ('{1} first arg must be str or a tuple of str, not {2}' format: {
 				 aString.
 				 (type nameOf: aValue) })

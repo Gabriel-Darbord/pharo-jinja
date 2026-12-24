@@ -27,7 +27,7 @@ JinjaSequenceType >> at: aKey of: aValue in: aRun [
 JinjaSequenceType >> compare: aValue with: anotherValue sizes: aBlock in: aRun [
 
 	| left right index |
-	anotherValue jinjaType == self ifFalse: [ ^ JinjaMissing ].
+	(self isComparableWith: anotherValue jinjaType) ifFalse: [ ^ JinjaMissing ].
 	left := self elementsOf: aValue.
 	right := self elementsOf: anotherValue.
 	index := self firstDifferenceOf: left and: right in: aRun.
@@ -56,7 +56,7 @@ JinjaSequenceType >> does: aValue contain: anotherValue in: aRun [
 JinjaSequenceType >> does: aValue equal: anotherValue in: aRun [
 
 	| left right |
-	anotherValue jinjaType == self ifFalse: [ ^ false ].
+	(self isComparableWith: anotherValue jinjaType) ifFalse: [ ^ false ].
 	left := self elementsOf: aValue.
 	right := self elementsOf: anotherValue.
 	^ left size = right size and: [ (self firstDifferenceOf: left and: right in: aRun) = 0 ]
@@ -140,6 +140,13 @@ JinjaSequenceType >> is: aValue lessThan: anotherValue in: aRun [
 ]
 
 { #category : 'testing' }
+JinjaSequenceType >> isComparableWith: aType [
+	"Answer whether Python compares my values with those of the type element by element."
+
+	^ aType == self
+]
+
+{ #category : 'testing' }
 JinjaSequenceType >> isIndexed: aValue [
 
 	^ true
@@ -175,7 +182,7 @@ JinjaSequenceType >> multiply: aValue with: anotherValue in: aRun [
 	| type count size |
 	type := anotherValue jinjaType.
 	type isIntegral ifFalse: [ ^ JinjaMissing ].
-	count := (type numberFrom: anotherValue) max: 0.
+	count := self repetitionsFrom: (type numberFrom: anotherValue).
 	size := (self elementsOf: aValue) size.
 	aRun checkSize: size * count.
 	^ self repeat: aValue times: (size = 0
@@ -216,6 +223,15 @@ JinjaSequenceType >> refusalToMultiplyWith: aValue [
 JinjaSequenceType >> repeat: aValue times: anInteger [
 
 	self subclassResponsibility
+]
+
+{ #category : 'operators' }
+JinjaSequenceType >> repetitionsFrom: anInteger [
+	"Answer how often to repeat a value. Python refuses a number of more than 64 bits, for an empty value too."
+
+	(anInteger between: (2 raisedTo: 63) negated and: (2 raisedTo: 63) - 1) ifFalse: [
+		JinjaOverflowError signal: 'cannot fit ''int'' into an index-sized integer' ].
+	^ anInteger max: 0
 ]
 
 { #category : 'accessing' }

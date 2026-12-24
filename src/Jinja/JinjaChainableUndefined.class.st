@@ -28,3 +28,9 @@ JinjaChainableUndefined >> isSafe [
 
 	^ true
 ]
+
+{ #category : 'accessing' }
+JinjaChainableUndefined >> typeName [
+
+	^ 'ChainableUndefined'
+]

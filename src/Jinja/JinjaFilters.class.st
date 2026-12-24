@@ -54,6 +54,7 @@ JinjaFilters >> attributeOf: aValue named: aName [
 
 	<jinjaFilter: 'attr' arguments: #( obj name )>
 	| found |
+	aName jinjaType keyOf: aName.
 	aName jinjaType isText ifFalse: [
 		JinjaTypeError signal: 'attribute name must be string, not ' , (JinjaText quote: (aName jinjaType nameOf: aName)) ].
 	found := aValue jinjaType attribute: (run textOf: aName) of: aValue in: run.
@@ -85,7 +86,7 @@ JinjaFilters >> attributesFrom: aValue autospace: aBoolean [
 								 (run escapedTextOf: each first).
 								 (run escapedTextOf: each second) }) ] ].
 	text := ' ' join: parts.
-	(parts isNotEmpty and: [ run isTrue: aBoolean ]) ifTrue: [ text := ' ' , text ].
+	((run isTrue: aBoolean) and: [ parts isNotEmpty ]) ifTrue: [ text := ' ' , text ].
 	^ self isEscaping
 		  ifTrue: [ JinjaMarkup on: text ]
 		  ifFalse: [ text ]
@@ -158,15 +159,27 @@ JinjaFilters >> checkAttributeName: aValue [
 		JinjaValueError signal: 'Invalid character in attribute name: ' , (run printOf: aValue) ]
 ]
 
+{ #category : 'strings' }
+JinjaFilters >> checkSeparator: aValue [
+	"Python looks for the method `join` first, and calls it at the end. A chainable undefined value fails only then."
+
+	| type |
+	type := aValue jinjaType.
+	type isText ifTrue: [ ^ self ].
+	type isUndefined
+		ifTrue: [ aValue attribute: 'join' in: run ]
+		ifFalse: [ self failAttribute: 'join' of: aValue ]
+]
+
 { #category : 'choosing' }
 JinjaFilters >> chooseFrom: aValue with: arguments keywords: keywords byAttribute: attributeBoolean keeping: aBoolean [
 
-	^ self over: aValue do: [ :iterator |
+	^ self over: aValue do: [
 			  | block |
 			  block := attributeBoolean
 				           ifTrue: [ self attributeTestWith: arguments keywords: keywords ]
 				           ifFalse: [ self testWith: arguments keywords: keywords ].
-			  JinjaGenerator on: [ iterator nextThat: [ :each | (run isTrue: (block value: each)) = aBoolean ] ] ]
+			  [ :iterator | JinjaGenerator on: [ iterator nextThat: [ :each | (run isTrue: (block value: each)) = aBoolean ] ] ] ]
 ]
 
 { #category : 'private' }
@@ -190,18 +203,19 @@ JinjaFilters >> escape: aValue [
 { #category : 'choosing' }
 JinjaFilters >> extremeOf: aValue caseSensitive: aBoolean attribute: anAttribute comparing: aSymbol [
 
-	| path best bestKey |
+	| elements path best bestKey |
+	elements := run arrayFrom: aValue.
+	elements ifEmpty: [ ^ self undefinedWithHint: 'No aggregated item, sequence was empty.' ].
 	path := self pathFor: anAttribute caseSensitive: aBoolean.
-	best := JinjaMissing.
-	(run arrayFrom: aValue) do: [ :each |
+	best := elements first.
+	bestKey := path valueFor: best.
+	elements allButFirstDo: [ :each |
 			| key |
 			key := path valueFor: each.
-			(best == JinjaMissing or: [ run is: key related: aSymbol to: bestKey ]) ifTrue: [
+			(run is: key related: aSymbol to: bestKey) ifTrue: [
 					best := each.
 					bestKey := key ] ].
-	^ best == JinjaMissing
-		  ifTrue: [ self undefinedWithHint: 'No aggregated item, sequence was empty.' ]
-		  ifFalse: [ best ]
+	^ best
 ]
 
 { #category : 'private' }
@@ -324,11 +338,12 @@ JinjaFilters >> indent: aValue by: aWidth first: firstBoolean blank: blankBoolea
 
 	<jinjaFilter: 'indent' arguments: #( s #( width 4 ) #( first false ) #( blank false ) )>
 	| indent newline text lines result |
-	aValue jinjaType == JinjaListType instance ifTrue: [ "Python adds the end of a line to the list itself before it finds out."
-		JinjaAttributeError signal: '''list'' object has no attribute ''splitlines''' ].
 	indent := aWidth jinjaType isText
 		          ifTrue: [ aWidth ]
 		          ifFalse: [ run compute: #* of: ' ' with: aWidth ].
+	aValue jinjaType == JinjaListType instance ifTrue: [ "Python adds the end of a line to the list itself before it finds out."
+			run isTrue: blankBoolean.
+			JinjaAttributeError signal: '''list'' object has no attribute ''splitlines''' ].
 	newline := String lf.
 	aValue jinjaType isMarkup ifTrue: [
 			indent := run markupOf: indent.
@@ -398,8 +413,8 @@ JinjaFilters >> join: aValue separator: aSeparator attribute: anAttribute [
 
 	<jinjaFilter: 'join' arguments: #( value #( d '' ) #( attribute nil ) )>
 	| elements separator |
+	self isEscaping ifFalse: [ ^ self joinTexts: aValue separator: aSeparator attribute: anAttribute ].
 	elements := self elementsOf: aValue attribute: anAttribute.
-	self isEscaping ifFalse: [ ^ self join: (elements collect: [ :each | run textOf: each ]) with: (run textOf: aSeparator) ].
 	(run isSafe: aSeparator) ifTrue: [
 		^ self join: (elements collect: [ :each | run softTextOf: each ]) with: (run softTextOf: aSeparator) ].
 	separator := (elements anySatisfy: [ :each | run isSafe: each ])
@@ -417,6 +432,16 @@ JinjaFilters >> join: aValue separator: aSeparator attribute: anAttribute [
 JinjaFilters >> join: strings with: aSeparator [
 
 	^ aSeparator jinjaType join: aSeparator with: (JinjaList withAll: strings) in: run
+]
+
+{ #category : 'strings' }
+JinjaFilters >> joinTexts: aValue separator: aSeparator attribute: anAttribute [
+	"With an attribute, Python asks the value for its elements before it reads the separator."
+
+	| separator |
+	anAttribute ifNotNil: [ run iteratorOf: aValue ].
+	separator := run textOf: aSeparator.
+	^ self join: ((self elementsOf: aValue attribute: anAttribute) collect: [ :each | run textOf: each ]) with: separator
 ]
 
 { #category : 'objects' }
@@ -489,15 +514,16 @@ JinjaFilters >> map: aValue with: arguments keywords: keywords [
 
 	<jinjaFilter: 'map' arguments: #( value '*args' '**kwargs' )>
 	<jinjaChanges>
-	^ self over: aValue do: [ :iterator |
+	^ self over: aValue do: [
 			  | block |
 			  block := self mapBlockWith: arguments keywords: keywords.
-			  JinjaGenerator on: [
-					  | each |
-					  each := iterator next.
-					  each == JinjaMissing
-						  ifTrue: [ each ]
-						  ifFalse: [ block value: each ] ] ]
+			  [ :iterator |
+				  JinjaGenerator on: [
+						  | each |
+						  each := iterator next.
+						  each == JinjaMissing
+							  ifTrue: [ each ]
+							  ifFalse: [ block value: each ] ] ] ]
 ]
 
 { #category : 'choosing' }
@@ -543,11 +569,11 @@ JinjaFilters >> minimumOf: aValue caseSensitive: aBoolean attribute: anAttribute
 
 { #category : 'choosing' }
 JinjaFilters >> over: aValue do: aBlock [
-	"Answer a generator that starts when its first element is asked for. The block makes the iterator that it uses from the one of the value."
+	"Answer a generator that starts when its first element is asked for. The block prepares the arguments of the filter, and answers a block that makes the iterator from the one of the value. A wrong argument is seen before a value without elements, and not at all when the value is empty."
 
 	^ JinjaGenerator over: [
 			  (run isTrue: aValue)
-				  ifTrue: [ aBlock value: (run iteratorOf: aValue) ]
+				  ifTrue: [ aBlock value value: (run iteratorOf: aValue) ]
 				  ifFalse: [ JinjaSequenceIterator on: #(  ) ] ]
 ]
 
@@ -774,21 +800,22 @@ JinjaFilters >> sort: aValue reversed: aBoolean caseSensitive: caseBoolean attri
 JinjaFilters >> sortDictionary: aValue caseSensitive: caseBoolean by: aName reversed: aBoolean [
 
 	<jinjaFilter: 'dictsort' arguments: #( value #( case_sensitive false ) #( by 'key' ) #( reverse false ) )>
-	| index foldsCase |
+	| index pairs reverses |
 	index := (run does: aName equal: 'key')
 		         ifTrue: [ 1 ]
 		         ifFalse: [
 				         (run does: aName equal: 'value') ifFalse: [
 					         JinjaFilterArgumentError signal: 'You can only sort by either "key" or "value"' ].
 				         2 ].
-	foldsCase := (run isTrue: caseBoolean) not.
+	pairs := self pairsOf: aValue.
+	reverses := run isTrue: aBoolean.
 	^ JinjaList withAll: (run
-			   sort: (self pairsOf: aValue)
+			   sort: pairs
 			   by: [ :each |
-					   foldsCase
-						   ifTrue: [ self foldCase: (each at: index) ]
-						   ifFalse: [ each at: index ] ]
-			   reversed: (run isTrue: aBoolean))
+					   (run isTrue: caseBoolean)
+						   ifTrue: [ each at: index ]
+						   ifFalse: [ self foldCase: (each at: index) ] ]
+			   reversed: reverses)
 ]
 
 { #category : 'strings' }
@@ -989,20 +1016,23 @@ JinjaFilters >> wordCountOf: aValue [
 ]
 
 { #category : 'strings' }
-JinjaFilters >> wrap: aValue width: aWidth breaksWords: wordsBoolean separator: aSeparator breaksHyphens: hyphensBoolean [
+JinjaFilters >> wrap: aValue width: aWidth breaksWords: wordsValue separator: aSeparator breaksHyphens: hyphensValue [
 
 	<jinjaFilter: 'wordwrap' arguments:
 	#( s #( width 79 ) #( break_long_words true ) #( wrapstring nil ) #( break_on_hyphens true ) )>
 	| separator wrapper lines |
 	separator := aSeparator ifNil: [ context environment newline ].
+	self checkSeparator: separator.
 	aValue jinjaType isText ifFalse: [ self failAttribute: 'splitlines' of: aValue ].
-	separator jinjaType isText ifFalse: [ self failAttribute: 'join' of: separator ].
 	lines := JinjaText linesOf: (run textOf: aValue) withEnds: false.
+	(lines isNotEmpty and: [ run compare: aWidth with: 0 symbol: #'<=' ]) ifTrue: [
+		JinjaValueError signal: ('invalid width {1} (must be > 0)' format: { (run printOf: aWidth) }) ].
+	separator jinjaType isText ifFalse: [ separator failIn: run ].
 	lines ifEmpty: [ ^ self join: #(  ) with: separator ].
-	wrapper := (JinjaTextWrapper width: (run integer: aWidth))
+	wrapper := (JinjaTextWrapper width: (aWidth jinjaType numberFrom: aWidth))
 		           run: run;
-		           breaksLongWords: (run isTrue: wordsBoolean);
-		           breaksOnHyphens: (run isTrue: hyphensBoolean);
+		           breaksLongWords: wordsValue;
+		           breaksOnHyphens: hyphensValue;
 		           yourself.
 	^ self
 		  join: (lines collect: [ :each |

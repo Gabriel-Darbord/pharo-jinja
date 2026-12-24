@@ -29,3 +29,9 @@ JinjaDebugUndefined >> textIn: aRun [
 								           (aRun printOf: name) } ] ].
 	^ String streamContents: [ :stream | stream << '{{ ' << message << ' }}' ]
 ]
+
+{ #category : 'accessing' }
+JinjaDebugUndefined >> typeName [
+
+	^ 'DebugUndefined'
+]

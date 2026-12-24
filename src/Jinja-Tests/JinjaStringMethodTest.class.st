@@ -70,6 +70,17 @@ JinjaStringMethodTest >> testSplit [
 ]
 
 { #category : 'tests' }
+JinjaStringMethodTest >> testStartOfSeveral [
+	"The elements after the one that fits are not looked at."
+
+	self assertExpressions:
+		#( '"abc".startswith(("a", 1))' 'True' '"abc".endswith(("x", "bc"))' 'True' '"abc".startswith(())' 'False' ).
+	self assertExpressionsFail:
+		#( #( '"abc".startswith((1, "a"))' 'TypeError' 'tuple for startswith must only contain str, not int' )
+		   #( '"abc".endswith(("x", [1]))' 'TypeError' 'tuple for endswith must only contain str, not list' ) )
+]
+
+{ #category : 'tests' }
 JinjaStringMethodTest >> testStrip [
 
 	self assertExpressions:
